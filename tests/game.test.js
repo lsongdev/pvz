@@ -49,3 +49,36 @@ test('combat reports visual coordinates and attack state',()=>{
    assert.ok(Number.isFinite(e?.x)&&e.row===0,name);
  }
 });
+
+test('snow pea slows movement and biting, then expires',()=>{
+ const g=createGame();g.sun=500;plant(g,'snow',2,3);start(g);
+ const z={id:800,type:'basic',row:2,x:5,hp:500};g.zombies.push(z);
+ advance(g,2);assert.ok(z.slowUntil>g.time);
+ const x=z.x;advance(g,.5);assert.ok(Math.abs((x-z.x)-.075)<.005);
+ removePlant(g,2,3);g.shots=[];advance(g,5);
+ const before=z.x;advance(g,.5);assert.ok(Math.abs((before-z.x)-.15)<.005);
+});
+test('repeater launches two distinct projectiles per attack',()=>{
+ const g=createGame();g.sun=500;plant(g,'repeater',0,1);start(g);
+ g.zombies.push({id:801,type:'basic',row:0,x:8,hp:500});
+ const events=[];advance(g,1.5,name=>events.push(name));
+ assert.equal(events.filter(n=>n==='shoot').length,2);
+ assert.equal(g.shots.length,2);assert.ok(g.shots[0].x>g.shots[1].x);
+});
+test('cherry explodes once in neighboring lanes and consumes itself',()=>{
+ const g=createGame();g.sun=500;plant(g,'cherry',2,4);start(g);
+ g.zombies.push({id:810,type:'bucket',row:1,x:4,hp:300},
+   {id:811,type:'basic',row:3,x:5,hp:100},{id:812,type:'basic',row:0,x:4,hp:100});
+ const events=[];advance(g,.8,n=>events.push(n));
+ assert.equal(g.plants.length,0);assert.deepEqual(g.zombies.map(z=>z.id),[812]);
+ assert.equal(events.filter(n=>n==='explode').length,1);
+});
+test('mine arms before triggering, runner travels faster',()=>{
+ const g=createGame({waves:[{at:100,enemies:[[0,'basic',0]]}]});plant(g,'mine',2,4);start(g);
+ advance(g,7.9);assert.equal(Boolean(g.plants[0].armed),false);
+ advance(g,.2);assert.equal(g.plants[0].armed,true);
+ g.zombies.push({id:820,type:'basic',row:2,x:4.5,hp:100},
+   {id:821,type:'runner',row:0,x:8,hp:90},{id:822,type:'basic',row:1,x:8,hp:100});
+ advance(g,.5);assert.equal(g.plants.length,0);assert.ok(!g.zombies.some(z=>z.id===820));
+ assert.ok(g.zombies.find(z=>z.id===821).x<g.zombies.find(z=>z.id===822).x);
+});

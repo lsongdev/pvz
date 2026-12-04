@@ -22,6 +22,9 @@ const effects = {
   shovel: [[48,.12,.08,'triangle',0,35]],
   mower: [[36,.36,.13,'sawtooth',0,48]],
   wave: [[55,.16,.09,'triangle'],[67,.22,.11,'triangle',.13]],
+  freeze: [[84,.10,.07,'sine',0,72]],
+  armed: [[67,.08,.08,'triangle'],[76,.10,.07,'sine',.08]],
+  explode: [[36,.35,.15,'sawtooth',0,24],[48,.18,.10,'triangle',.02,30]],
   start: [[60, .12, .09, 'triangle'], [67, .18, .09, 'triangle', .12]],
   won: [60, 64, 67, 72].map((n, i) => [n, .32, .12, 'triangle', i * .14]),
   lost: [60, 57, 53, 48].map((n, i) => [n, .32, .11, 'triangle', i * .16])

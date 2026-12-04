@@ -42,6 +42,21 @@ export function plantModel(type){
     }
     g.userData.cracks=cracks;return g;
   }
+  if(type==='cherry'){
+    const fruit=pivot(g,0,.33,0);
+    fruit.add(ball(.235,0xd94743,-.19,0,0),ball(.235,0xf15a4d,.19,.035,0));
+    const stem=box(.045,.28,.045,0x538535,-.10,.29,0);stem.rotation.z=-.42;fruit.add(stem);
+    const stem2=box(.045,.28,.045,0x538535,.11,.31,0);stem2.rotation.z=.42;fruit.add(stem2);
+    fruit.add(oval(.13,0x6da63c,.09,.43,0,1.3,.28,.6));
+    g.userData.fruit=fruit;return g;
+  }
+  if(type==='mine'){
+    const potato=pivot(g,0,.10,0);
+    potato.add(oval(.32,0xc09858,0,0,0,1.15,.62,.94));
+    potato.add(box(.10,.12,.10,0x6e6252,0,.17,0));
+    const trigger=ball(.09,0xdb4b3b,0,.26,0);trigger.name='trigger';potato.add(trigger);
+    g.userData.potato=potato;return g;
+  }
   g.add(mesh(new T.CylinderGeometry(.065,.105,.52,7),0x427b35,0,.28,0));
   const leaves=[];
   for(const side of [-1,1]){
@@ -60,22 +75,36 @@ export function plantModel(type){
     }
     features.add(oval(.22,0xa96a31,0,0,.07,1,1,.65));
   }else{
-    head.add(oval(.255,0x77bd49,0,0,0,1.03,1,.94));
-    const muzzle=mesh(new T.CylinderGeometry(.135,.16,.29,10),0x559c3f,.23,0,0);
+    const icy=type==='snow',double=type==='repeater';
+    head.add(oval(.255,icy?0x81cddd:double?0x519d42:0x77bd49,0,0,0,1.03,1,.94));
+    const muzzle=mesh(new T.CylinderGeometry(.135,.16,.29,10),icy?0x4ba5be:0x559c3f,.23,0,0);
     muzzle.rotation.z=-Math.PI/2;head.add(muzzle);
-    const rim=mesh(new T.TorusGeometry(.117,.032,5,12),0x81c853,.383,0,0);
+    const rim=mesh(new T.TorusGeometry(.117,.032,5,12),icy?0xafe8f4:0x81c853,.383,0,0);
     rim.rotation.y=Math.PI/2;head.add(rim);
-    const hole=mesh(new T.CircleGeometry(.10,12),0x244e28,.384,0,0);
+    const hole=mesh(new T.CircleGeometry(.10,12),icy?0x24576b:0x244e28,.384,0,0);
     hole.rotation.y=Math.PI/2;head.add(hole);
-    // The cannon itself conveys the direction; no face is needed.
     rim.name='muzzle';
-    head.add(oval(.095,0x4c9239,-.22,.13,-.04,1.3,.4,.7));
+    // Two symmetric dots on the upper face, never separate pupils.
+    const features=face(head,1);
+    features.rotation.y=Math.PI/4;
+    eyes(features,0,.125,.211,.061,.033);
+    head.add(oval(.095,icy?0x4ba5be:0x4c9239,-.22,.13,-.04,1.3,.4,.7));
+    if(icy){
+      for(const z of [-.12,0,.12]){
+        const spike=mesh(new T.ConeGeometry(.055,.15,5),0xb9eff6,-.18,.19,z);
+        spike.rotation.z=.45;head.add(spike);
+      }
+    }
+    if(double){
+      head.add(oval(.12,0x396f30,-.20,.12,.08,1.3,.55,.75));
+      head.add(oval(.11,0x396f30,-.18,.12,-.10,1.2,.55,.75));
+    }
   }
   return g;
 }
 export function zombieModel(type){
   const g=new T.Group(),body=pivot(g,0,0,0);
-  body.add(box(.32,.43,.25,0x72594d,0,.55,0));
+  body.add(box(.32,.43,.25,type==='runner'?0x9a493b:0x72594d,0,.55,0));
   const chest=pivot(body,0,0,0);chest.rotation.y=-Math.PI/2;
   chest.add(box(.11,.34,.018,0xd3c6a9,0,.56,.161));
   const tie=box(.055,.20,.025,0xae4c40,0,.53,.177);tie.rotation.z=-.12;chest.add(tie);
@@ -85,6 +114,10 @@ export function zombieModel(type){
   features.add(oval(.105,0x849b67,0,-.09,.09,1.05,.69,.88));
   eyes(features,0,.07,.183,.059,.035);
   features.add(oval(.047,0x3e4430,0,-.065,.183,1.15,.42,.25));
+  if(type==='runner'){
+    head.add(mesh(new T.CylinderGeometry(.205,.205,.065,10),0xde6248,0,.15,0));
+    head.add(box(.13,.04,.06,0xde6248,.23,.15,0));
+  }
   if(type==='cone'){
     head.add(mesh(new T.ConeGeometry(.22,.38,8),0xe78239,0,.39,0));
     head.add(mesh(new T.CylinderGeometry(.24,.24,.045,8),0xf5a84e,0,.21,0));
@@ -106,7 +139,7 @@ export function zombieModel(type){
   Object.assign(g.userData,{body,head,legs,arms});return g;
 }
 export function animatePlant(model,entity,clock,gameTime){
-  const {head,leaves,cracks}=model.userData;
+  const {head,leaves,cracks,fruit,potato}=model.userData;
   const age=Math.max(0,clock-model.userData.createdAt);
   const grow=Math.min(1,age/.28);
   const pop=1-(1-grow)**3+Math.sin(grow*Math.PI)*.12;
@@ -120,6 +153,17 @@ export function animatePlant(model,entity,clock,gameTime){
     head.scale.set(1+shot*.15+pulse*.11,1-shot*.09+pulse*.11,1+pulse*.11);
     leaves.forEach((leaf,i)=>leaf.rotation.z=Math.sin(clock*3+i*Math.PI)*.085);
   }
+  if(fruit){
+    const charge=Math.min(1,entity.timer/.65);
+    fruit.scale.setScalar(1+charge*.35);
+    fruit.rotation.z=Math.sin(clock*20)*charge*.10;
+  }
+  if(potato){
+    potato.position.y=entity.armed?.24:.08;
+    const trigger=potato.getObjectByName('trigger');
+    trigger.visible=Boolean(entity.armed);
+    if(entity.armed)trigger.scale.setScalar(.85+Math.sin(clock*8)*.15);
+  }
   if(cracks){
     const ratio=entity.hp/650;
     cracks.forEach((crack,i)=>crack.visible=ratio<(i<2?.65:.30));
@@ -129,7 +173,8 @@ export function animatePlant(model,entity,clock,gameTime){
 }
 export function animateZombie(model,entity,clock,gameTime){
   const {body,head,legs,arms}=model.userData;
-  const walk=clock*6+entity.id,chew=clock*10+entity.id;
+  const slowed=(entity.slowUntil??0)>gameTime;
+  const walk=clock*(entity.type==='runner'?10:6)*(slowed?.5:1)+entity.id,chew=clock*(slowed?5:10)+entity.id;
   const biting=entity.attacking;
   const hit=Math.max(0,1-(gameTime-(entity.hitAt??-10))/.18);
   body.position.y=biting?0:Math.abs(Math.sin(walk))*.045;
@@ -140,7 +185,7 @@ export function animateZombie(model,entity,clock,gameTime){
   legs.forEach((leg,i)=>leg.rotation.z=biting?0:Math.sin(walk+i*Math.PI)*.38);
   arms.forEach((arm,i)=>arm.rotation.z=biting?.12+Math.sin(chew+i*.6)*.18:Math.sin(walk+i*Math.PI)*.085);
 }
-export function shotModel(){return ball(.082,0xa5de52);}
+export function shotModel(type){return ball(.082,type==='ice'?0x8be4f5:0xa5de52);}
 export function disposeModel(model){model.traverse(obj=>{if(obj.isMesh)obj.geometry.dispose();});}
 export function mowerModel(){
   const g=new T.Group();

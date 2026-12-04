@@ -35,7 +35,7 @@ First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves,
 
 ## Gameplay
 
-Collect falling and sunflower-generated sun by clicking or tapping it before it disappears. Plant cards recharge individually after planting; the initial preparation phase is frozen until Start wave. Shovel removes a plant without refund. Each lane has one automatic mower; a later breach in that lane ends the game. The daytime lawn contains three configured waves, a final-wave warning and a victory/defeat overlay. Initial balance and timings are provisional.
+Collect falling and sunflower-generated sun by clicking or tapping it before it disappears. Plant cards recharge individually after planting; the initial preparation phase is frozen until Start wave. Shovel removes a plant without refund. Each lane has one automatic mower; a later breach in that lane ends the game. The daytime lawn contains three configured waves, a final-wave warning and a victory/defeat overlay. Initial balance and timings are provisional. Seven plants are available: sunflower, peashooter, wall-nut, snow pea (4-second slow), repeater (two sequential shots), cherry bomb (3×3 blast) and potato mine (8-second arming delay). The runner zombie is faster than a basic zombie and appears in later waves.
 
 ## Visuals
 

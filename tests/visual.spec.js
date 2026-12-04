@@ -31,6 +31,7 @@ test('lawn renders and planting works',async({page},info)=>{
  for(const selector of ['main','#board canvas','#cards button','#start']){
    expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
  }
+ await expect(page.locator('#cards button')).toHaveCount(7);
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
  for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js']){
@@ -122,13 +123,21 @@ test('lawn renders and planting works',async({page},info)=>{
    cloud.geometry.dispose();cloud.material.dispose();
    const direction=(model,name)=>model.getObjectByName(name).getWorldDirection(new T.Vector3());
    const facing=direction(pea,'muzzle').x>.8&&direction(nut,'face').x>.8&&direction(zombie,'face').x<-.8;
-   const decorative=direction(flower,'flower-disk').z>.95&&!flower.getObjectByName('eye')&&!pea.getObjectByName('eye');
+   const decorative=direction(flower,'flower-disk').z>.95&&!flower.getObjectByName('eye');
+   const pair=pea.getObjectByName('face').children.filter(e=>e.name==='eye');
+   const symmetric=pair.length===2 && Math.abs(pair[0].position.x+pair[1].position.x)<1e-6 &&
+     pair[0].position.y===pair[1].position.y && pair[0].position.z===pair[1].position.z &&
+     pair[0].geometry.parameters.radius===pair[1].geometry.parameters.radius;
+   const extras=['snow','repeater','cherry','mine'].map(plantModel);
+   const runner=zombieModel('runner');
+   const extraModels=[...extras,runner].every(model=>model.children.length>0);
+   [...extras,runner].forEach(disposeModel);
    const subtleEyes=[nut,zombie].every(model=>{const eye=model.getObjectByName('eye');return eye&&eye.scale.z<.3;});
-   const checks=[facing,decorative,subtleEyes,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+   const checks=[facing,decorative,symmetric,extraModels,subtleEyes,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
      zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
    [pea,nut,flower,zombie].forEach(disposeModel);return checks;
  },version);
- expect(modelChecks).toEqual([true,true,true,true,true,true,true,true,true]);
+ expect(modelChecks).toEqual([true,true,true,true,true,true,true,true,true,true,true]);
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
  const music=page.getByRole('button',{name:'Music',exact:true});

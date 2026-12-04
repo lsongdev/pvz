@@ -6,7 +6,8 @@ const styles={
   plant:[0x9aca62,10,.42],shovel:[0xba9060,8,.35],
   shoot:[0xc8f07a,5,.22],hit:[0xd9ec88,9,.30],
   zombieDown:[0xa0ba75,15,.55],plantDown:[0x88af50,12,.45],
-  sun:[0xffd85c,12,.50],mower:[0xc6b18a,14,.45]
+  sun:[0xffd85c,12,.50],mower:[0xc6b18a,14,.45],
+  freeze:[0x9de8ff,12,.45],explode:[0xffa342,35,.65],armed:[0xe2c37f,8,.35]
 };
 export function createEffects(scene){
   const positions=new Float32Array(LIMIT*3),colors=new Float32Array(LIMIT*3);
@@ -25,7 +26,7 @@ export function createEffects(scene){
     for(let i=0;i<count;i++){
       if(particles.length>=LIMIT)particles.shift();
       const a=(serial++*2.39996323)%(Math.PI*2);
-      const speed=.45+(i%4)*.24;
+      const speed=(name==='explode'?2.4: .45)+(i%4)*.24;
       particles.push({x:event.x-4,y,z:event.row-2,vx:Math.cos(a)*speed,vy:.6+(i%3)*.35,vz:Math.sin(a)*speed,
         age:0,life:life*(.8+(i%4)*.10),color:new T.Color(color)});
     }

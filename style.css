@@ -85,3 +85,17 @@ footer > div { display: flex; gap: 5px; flex-shrink: 0; }
 .sun-token { animation:sun-glow 1.15s ease-in-out infinite alternate; }
 @keyframes sun-glow { from { box-shadow:0 0 7px #ffd25188; } to { box-shadow:0 0 17px #ffe58ccc; } }
 @media (prefers-reduced-motion:reduce) { .sun-token { animation:none; } }
+
+/* Seven seed cards: wrap in portrait, compact scrollable grid in landscape. */
+#cards { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+.plant { min-width:0; }
+.plant strong { display:block; overflow-wrap:anywhere; }
+@media (max-width:700px) and (orientation:portrait) {
+  #cards { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .plant { padding:5px 6px; font-size:11px; }
+}
+@media (orientation:landscape) and (max-height:600px) {
+  #cards { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:minmax(42px,auto); align-content:start; }
+  .plant { padding:4px 5px; font-size:11px; }
+  .plant .cooldown-label { top:auto; bottom:4px; right:4px; }
+}

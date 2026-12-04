@@ -1,10 +1,10 @@
-import { plants } from './plants.js?v=20261204.6';
-import { remainingCooldown } from './game.js?v=20261204.6';
+import { plants } from './plants.js?v=20261204.7';
+import { remainingCooldown } from './game.js?v=20261204.7';
 export function createUI({onStart,onReset}){
   let selected='pea',notice='',noticeUntil=0;
   const cards=document.querySelector('#cards');
   const buttons=Object.entries(plants).map(([type,spec])=>{
-    const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;
+    const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;b.title=spec.description;
     const name=document.createElement('strong');name.textContent=spec.icon+' '+spec.name;
     const cost=document.createElement('span');cost.textContent='☀ '+spec.cost;
     const timer=document.createElement('span');timer.className='cooldown-label';
