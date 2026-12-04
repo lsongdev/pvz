@@ -2,4 +2,29 @@
 
 A low-poly lane-defense browser game built with Three.js and native ES modules.
 
-No bundler or frontend framework. Game rules are independent of rendering. Browser CI will use Playwright and Chromium.
+## Run
+
+Serve this directory with any static HTTP server (e.g. `python3 -m http.server 8000`).
+No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
+
+## Architecture
+
+- `src/game.js`: pure simulation and rules; no DOM or Three.js.
+- `src/plants.js`, `src/zombies.js`: unit definitions.
+- `src/scene.js`: orthographic camera, lawn, picking and rendering.
+- `src/models.js`: procedural low-poly models.
+- `src/ui.js`: HTML controls.
+- `src/main.js`: connects the pieces and runs the simulation.
+
+First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves, combat and win/loss.
+
+## Tests
+
+```sh
+npm install
+npx playwright install chromium
+npm test
+```
+
+GitHub Actions runs pure rule tests and headless Chromium on every push and PR.
+Browser tests check layout, WebGL screenshot pixels and planting interactions on desktop and mobile, and retain screenshots as artifacts. The CDN module is served from the identical pinned npm version during tests for reproducibility. Pixel checks are smoke tests, not approved golden-image comparisons; establish golden baselines after reviewing the first screenshots.

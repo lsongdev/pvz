@@ -1,0 +1,42 @@
+import { test,expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { PNG } from 'pngjs';
+
+test('lawn renders and planting works',async({page},info)=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',async route=>{
+   const name=new URL(route.request().url()).pathname.split('/').pop();
+   if(!['three.module.js','three.core.js'].includes(name))return route.abort();
+   await route.fulfill({body:await readFile(new URL('../node_modules/three/build/'+name,import.meta.url)),contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}});
+ });
+ await page.goto('/');
+ const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
+ await expect.poll(async()=>canvas.evaluate(el=>el.width>0&&el.height>0)).toBe(true);
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const lawn=await canvas.screenshot({path:info.outputPath('lawn.png')});
+ const pixels=PNG.sync.read(lawn);
+ let green=0,bright=0;
+ for(let i=0;i<pixels.data.length;i+=4){
+   const [r,g,b]=pixels.data.subarray(i,i+3);
+   if(g>r+10&&g>b+15)green++;
+   if(g>100&&g>r+5&&g>b+12)bright++;
+ }
+ const total=pixels.width*pixels.height;
+ expect(green/total).toBeGreaterThan(.35);expect(bright/total).toBeGreaterThan(.12);
+ await page.getByRole('button',{name:/Peashooter/}).click();
+ const box=await canvas.boundingBox();
+ await canvas.click({position:{x:box.width/2,y:box.height/2}});
+ await expect(page.locator('#sun')).toHaveText('☀ 50');
+ await expect(page.getByRole('status')).toHaveText('Plant placed.');
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const planted=await canvas.screenshot({path:info.outputPath('planted.png')});
+ expect(planted.equals(lawn)).toBe(false);
+ await page.screenshot({path:info.outputPath('game.png'),fullPage:true});
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.getByRole('button',{name:'Start wave'}).click();
+ await expect(page.getByRole('status')).toContainText('Wave 1 / 10');
+ await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});
+ await page.getByRole('button',{name:'Restart'}).click();
+ await expect(page.locator('#sun')).toHaveText('☀ 150');
+ expect(errors).toEqual([]);
+});
