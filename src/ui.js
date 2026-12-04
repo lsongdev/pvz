@@ -1,7 +1,11 @@
-import { plants } from './plants.js?v=20261205.9';
-import { remainingCooldown } from './game.js?v=20261205.9';
-import { campaign } from './levels.js?v=20261205.9';
-import { canPlay } from './progress.js?v=20261205.9';
+import { plants } from './plants.js?v=20261205.10';
+import { remainingCooldown } from './game.js?v=20261205.10';
+import { campaign } from './levels.js?v=20261205.10';
+import { canPlay } from './progress.js?v=20261205.10';
+export const VICTORY_DELAY=1.8;
+export function resultVisible(phase,elapsed){
+  return phase==='lost'||(phase==='won'&&elapsed>=VICTORY_DELAY);
+}
 export function createUI({onStart,onReset,onLevels,onLevel,onNext}){
   let selected='pea',notice='',noticeUntil=0;
   const selection=document.querySelector('#selection');
@@ -63,7 +67,7 @@ export function createUI({onStart,onReset,onLevels,onLevel,onNext}){
       });
       if(!levelDialog.open)levelDialog.showModal();
     },
-    update(g,progressState){
+    update(g,progressState,resultAge=0){
       if(shownLevel!==g.level){
         shownLevel=g.level;
         levelButton.textContent=g.level.id||'Practice';
@@ -95,13 +99,13 @@ export function createUI({onStart,onReset,onLevels,onLevel,onNext}){
         (final?'Final wave':'Wave '+g.wave+' / '+g.level.waves.length));
       wave.classList.toggle('warning',warning);
       progress.max=g.schedule.length;progress.value=g.spawn;
-      const text=ended?(g.phase==='won'?'Victory!':'The lawn has fallen.'):
+      const text=ended?(g.phase==='won'?(resultAge<VICTORY_DELAY?'All zombies defeated!':'Victory!'):'The lawn has fallen.'):
         paused?'Paused':
         notice&&g.time<noticeUntil?notice:
         g.phase==='ready'?'Choose plants, then start.':g.zombies.length+' zombies · '+g.suns.length+' sun to collect';
       setText(status,text);
-      result.hidden=!ended;
-      if(ended){
+      result.hidden=!resultVisible(g.phase,resultAge);
+      if(!result.hidden){
         const won=g.phase==='won',index=progressState.current;
         const next=campaign[index+1];
         nextLevel.hidden=!won||!next;

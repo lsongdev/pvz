@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse"><stop stop-color="#214b33"/><stop offset="1" stop-color="#5d8e43"/></linearGradient></defs>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse"><stop stop-color="#325942"/><stop offset="1" stop-color="#699651"/></linearGradient></defs>
 <rect width="1024" height="1024" fill="url(#bg)"/>
-<polygon fill="#6b9b48" points="0,705 1024,630 1024,1024 0,1024" opacity="0.3"/>
-<polygon fill="#97b957" points="0,855 1024,755 1024,1024 0,1024" opacity="0.18"/>
+<polygon fill="#78a458" points="0,705 1024,630 1024,1024 0,1024" opacity="0.3"/>
+<polygon fill="#a0bf65" points="0,855 1024,755 1024,1024 0,1024" opacity="0.18"/>
 <ellipse fill="#153722" cx="550" cy="796" rx="290" ry="64" opacity="0.28"/>
 <ellipse fill="#173723" cx="551" cy="789" rx="218" ry="40" opacity="0.22"/>
 <polygon fill="#f6c94b" points="336,224 298.56,209.7 298.56,238.3"/>
@@ -18,28 +18,28 @@
 <ellipse fill="#ffd55a" cx="224" cy="219" rx="58" ry="58"/>
 <polygon fill="#ffea88" points="181,200 214,168 253,174 275,210 225,227" opacity="0.85"/>
 <ellipse fill="#fff4be" cx="204" cy="195" rx="13" ry="9" opacity="0.9"/>
-<polygon fill="#397b34" points="510,747 402,676 263,678 225,726 328,780 460,798 532,774"/>
-<polygon fill="#70b94a" points="510,747 402,676 263,678 328,736 460,798"/>
-<polygon fill="#519840" points="225,726 328,736 460,798 328,780"/>
-<polygon fill="#3d8036" points="535,755 650,687 790,663 827,707 745,777 606,805 535,783"/>
-<polygon fill="#8dd357" points="535,755 650,687 790,663 731,725 606,805"/>
-<polygon fill="#63ac43" points="790,663 827,707 745,777 606,805 731,725"/>
-<polygon fill="#4b913b" points="502,537 565,542 577,655 557,755 523,776 490,747 510,646"/>
-<polygon fill="#80c34f" points="502,537 535,550 544,649 523,749 490,747 510,646"/>
-<polygon fill="#5ca83f" points="280,385 337,305 454,273 564,293 640,355 665,460 624,549 527,601 411,588 321,531 272,457"/>
-<polygon fill="#a2e16b" points="280,385 337,305 454,273 447,375 356,415"/>
-<polygon fill="#87d052" points="454,273 564,293 640,355 556,400 447,375"/>
-<polygon fill="#92d65c" points="280,385 356,415 362,505 272,457"/>
-<polygon fill="#78bf49" points="356,415 447,375 556,400 529,502 362,505"/>
-<polygon fill="#6ab744" points="640,355 665,460 624,549 529,502 556,400"/>
-<polygon fill="#62a83c" points="362,505 529,502 527,601 411,588 321,531"/>
-<polygon fill="#4d9236" points="529,502 624,549 527,601"/>
-<polygon fill="#70bc47" points="592,389 754,366 810,382 833,427 827,481 783,519 609,510 575,469"/>
-<polygon fill="#9bd75d" points="592,389 754,366 810,382 786,409 615,431"/>
-<polygon fill="#7cc84c" points="615,431 786,409 790,477 609,510 575,469"/>
-<polygon fill="#59a03b" points="609,510 790,477 783,519"/>
-<ellipse fill="#a2de69" cx="801" cy="446" rx="54" ry="76"/>
-<ellipse fill="#4c9635" cx="805" cy="446" rx="40" ry="59"/>
+<polygon fill="#4a8645" points="510,747 402,676 263,678 225,726 328,780 460,798 532,774"/>
+<polygon fill="#7cbf59" points="510,747 402,676 263,678 328,736 460,798"/>
+<polygon fill="#60a150" points="225,726 328,736 460,798 328,780"/>
+<polygon fill="#4d8b47" points="535,755 650,687 790,663 827,707 745,777 606,805 535,783"/>
+<polygon fill="#97d765" points="535,755 650,687 790,663 731,725 606,805"/>
+<polygon fill="#70b353" points="790,663 827,707 745,777 606,805 731,725"/>
+<polygon fill="#5a9a4c" points="502,537 565,542 577,655 557,755 523,776 490,747 510,646"/>
+<polygon fill="#8bc85e" points="502,537 535,550 544,649 523,749 490,747 510,646"/>
+<polygon fill="#6aaf4f" points="280,385 337,305 454,273 564,293 640,355 665,460 624,549 527,601 411,588 321,531 272,457"/>
+<polygon fill="#aae478" points="280,385 337,305 454,273 447,375 356,415"/>
+<polygon fill="#91d461" points="454,273 564,293 640,355 556,400 447,375"/>
+<polygon fill="#9bd96a" points="280,385 356,415 362,505 272,457"/>
+<polygon fill="#83c458" points="356,415 447,375 556,400 529,502 362,505"/>
+<polygon fill="#77bd54" points="640,355 665,460 624,549 529,502 556,400"/>
+<polygon fill="#6faf4d" points="362,505 529,502 527,601 411,588 321,531"/>
+<polygon fill="#5c9b47" points="529,502 624,549 527,601"/>
+<polygon fill="#7cc257" points="592,389 754,366 810,382 833,427 827,481 783,519 609,510 575,469"/>
+<polygon fill="#a4da6b" points="592,389 754,366 810,382 786,409 615,431"/>
+<polygon fill="#87cd5b" points="615,431 786,409 790,477 609,510 575,469"/>
+<polygon fill="#67a84c" points="609,510 790,477 783,519"/>
+<ellipse fill="#aae176" cx="801" cy="446" rx="54" ry="76"/>
+<ellipse fill="#5b9f46" cx="805" cy="446" rx="40" ry="59"/>
 <ellipse fill="#254f29" cx="809" cy="446" rx="30" ry="47"/>
 <ellipse fill="#203e26" cx="813" cy="449" rx="23" ry="36"/>
 <ellipse fill="#233625" cx="531" cy="427" rx="15" ry="19"/>

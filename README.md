@@ -11,6 +11,8 @@ No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
 
 Open the game in Safari on iPhone, choose Share → Add to Home Screen, and open the PVZ icon. The web app manifest requests a standalone window, with no orientation lock. The original full-bleed icon is in `icons/icon.svg`, with 180px Apple touch icon and 192px/512px manifest PNGs. The app still needs network access to load its CDN dependency; no offline service worker is installed. Actual standalone chrome and installation behavior depend on the browser.
 
+The victory overlay waits 1.8 seconds after the last zombie dies, while the scene finishes its death animations and particles. Progress is saved immediately; defeat remains immediate.
+
 ## Cache busting
 
 Local CSS, the browser entry point and every internal ES module import share a `?v=` version. Before publishing changed frontend assets, run:
