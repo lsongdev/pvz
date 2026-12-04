@@ -1,5 +1,5 @@
-import { plants } from './plants.js?v=20261204.5';
-import { remainingCooldown } from './game.js?v=20261204.5';
+import { plants } from './plants.js?v=20261204.6';
+import { remainingCooldown } from './game.js?v=20261204.6';
 export function createUI({onStart,onReset}){
   let selected='pea',notice='',noticeUntil=0;
   const cards=document.querySelector('#cards');

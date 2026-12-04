@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { PNG } from 'pngjs';
 
 test('lawn renders and planting works',async({page},info)=>{
+ test.setTimeout(60000);
  const localAssets=new Map();
  page.on('request',request=>{
    const url=new URL(request.url());
@@ -26,6 +27,10 @@ test('lawn renders and planting works',async({page},info)=>{
  });
  await page.goto('/');
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
+ // Touch controls opt out of double-tap zoom while retaining pinch zoom.
+ for(const selector of ['main','#board canvas','#cards button','#start']){
+   expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
+ }
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
  for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js']){
@@ -61,6 +66,16 @@ test('lawn renders and planting works',async({page},info)=>{
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.getByRole('status')).toHaveText('Cannot plant here.');
  await stableBox();
+ if(info.project.use.hasTouch){
+   const initialScale=await page.evaluate(()=>visualViewport.scale);
+   const x=box.x+box.width/2,y=box.y+box.height/2;
+   await page.touchscreen.tap(x,y);
+   await page.touchscreen.tap(x,y);
+   await expect(page.getByRole('status')).toHaveText('Cannot plant here.');
+   await page.waitForTimeout(350);
+   expect(await page.evaluate(()=>visualViewport.scale)).toBe(initialScale);
+   await stableBox();
+ }
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const planted=await canvas.screenshot({path:info.outputPath('planted.png')});
  expect(planted.equals(lawn)).toBe(false);
@@ -105,13 +120,15 @@ test('lawn renders and planting works',async({page},info)=>{
    const cloud=scene.children[0],visible=cloud.geometry.drawRange.count===9 && cloud.material.size===10;
    effects.update(1);const expired=cloud.geometry.drawRange.count===0;
    cloud.geometry.dispose();cloud.material.dispose();
-   const direction=model=>model.getObjectByName('face').getWorldDirection(new T.Vector3());
-   const facing=[pea,nut,flower].every(model=>direction(model).x>.8)&&direction(zombie).x<-.8;
-   const checks=[facing,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+   const direction=(model,name)=>model.getObjectByName(name).getWorldDirection(new T.Vector3());
+   const facing=direction(pea,'muzzle').x>.8&&direction(nut,'face').x>.8&&direction(zombie,'face').x<-.8;
+   const decorative=direction(flower,'flower-disk').z>.95&&!flower.getObjectByName('eye')&&!pea.getObjectByName('eye');
+   const subtleEyes=[nut,zombie].every(model=>{const eye=model.getObjectByName('eye');return eye&&eye.scale.z<.3;});
+   const checks=[facing,decorative,subtleEyes,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
      zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
    [pea,nut,flower,zombie].forEach(disposeModel);return checks;
  },version);
- expect(modelChecks).toEqual([true,true,true,true,true,true,true]);
+ expect(modelChecks).toEqual([true,true,true,true,true,true,true,true,true]);
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
  const music=page.getByRole('button',{name:'Music',exact:true});

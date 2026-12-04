@@ -1,6 +1,6 @@
-import { plants } from './plants.js?v=20261204.5';
-import { zombies } from './zombies.js?v=20261204.5';
-import { lawn, schedule } from './levels.js?v=20261204.5';
+import { plants } from './plants.js?v=20261204.6';
+import { zombies } from './zombies.js?v=20261204.6';
+import { lawn, schedule } from './levels.js?v=20261204.6';
 
 export const ROWS = 5, COLS = 9;
 const playable = g => g.phase === 'ready' || g.phase === 'running';

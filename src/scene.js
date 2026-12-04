@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261204.5';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.5';
-import { createEffects } from './effects.js?v=20261204.5';
+import { ROWS,COLS } from './game.js?v=20261204.6';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.6';
+import { createEffects } from './effects.js?v=20261204.6';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -63,7 +63,9 @@ export function createScene(container,onTile,onSun) {
   }
   new ResizeObserver(resize).observe(container);resize();
   const ray=new T.Raycaster();
-  renderer.domElement.addEventListener('pointerdown',e=>{
+  // Commit a tile action only on release; pinch gestures can cancel the pointer.
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(!e.isPrimary || e.button!==0)return;
     const r=renderer.domElement.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
     const hit=ray.intersectObjects(tiles)[0];if(hit)onTile(hit.object.userData);
