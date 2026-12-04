@@ -1,17 +1,18 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.4';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.4';
-import { createEffects } from './effects.js?v=20261205.4';
+import { ROWS,COLS } from './game.js?v=20261205.5';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.5';
+import { createEffects } from './effects.js?v=20261205.5';
 // Fit the actual projected lawn, mower strip, fence and unit silhouettes.
-// Orthographic scaling stays uniform; the steeper camera makes tiles nearly square.
+// Keep a low three-quarter view so character faces and vertical silhouettes stay visible.
 export function fitCamera(camera,w,h){
-  const angle=66*Math.PI/180, s=Math.sin(angle), c=Math.cos(angle);
+  const angle=35*Math.PI/180, s=Math.sin(angle), c=Math.cos(angle);
   camera.position.set(0,15*s,15*c);
   camera.lookAt(0,0,0);
   const minX=-5.5,maxX=5.25;
   const minY=-3*s-.44*c;
-  const maxY=Math.max(3*s-.16*c,2.35*s+1.4*c,2*s+2.38*c);
-  const margin=.10, aspect=w/h;
+  // Fit the tallest zombie in the rear lane. Falling sun is clamped separately.
+  const maxY=Math.max(3*s-.16*c,2.35*s+1.5*c);
+  const margin=.12, aspect=w/h;
   const halfWidth=Math.max((maxX-minX)/2+margin,((maxY-minY)/2+margin)*aspect);
   const halfHeight=halfWidth/aspect;
   const cx=(minX+maxX)/2,cy=(minY+maxY)/2;

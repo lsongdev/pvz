@@ -87,12 +87,14 @@ test('lawn renders and planting works',async({page},info)=>{
    const a=screen(0,0,0),b=screen(1,0,0),c=screen(0,0,1);
    const ratio=Math.abs(c[1]-a[1])/Math.abs(b[0]-a[0]);
    const top=screen(0,0,-2.5)[1],bottom=screen(0,0,2.5)[1];
-   const corners=[screen(-5.5,0,-3),screen(5.25,-.44,3)];
+   const corners=[screen(-5.5,0,-3),screen(5.25,-.44,3),screen(4.85,1.5,-2.35)];
    return {ratio,coverage:(bottom-top)/h,inside:corners.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),wide:w/h>=2.1};
  },version);
- expect(fit.ratio).toBeGreaterThan(.90);
+ // Guard the readable three-quarter view rather than requiring square tiles.
+ expect(fit.ratio).toBeGreaterThan(.55);
+ expect(fit.ratio).toBeLessThan(.62);
  expect(fit.inside).toBe(true);
- if(fit.wide)expect(fit.coverage).toBeGreaterThan(.75);
+ if(fit.wide)expect(fit.coverage).toBeGreaterThan(.53);
  const lawn=await canvas.screenshot({path:info.outputPath('lawn.png')});
  const pixels=PNG.sync.read(lawn);
  let green=0,bright=0;
