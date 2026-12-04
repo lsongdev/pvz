@@ -1,7 +1,24 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.3';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.3';
-import { createEffects } from './effects.js?v=20261205.3';
+import { ROWS,COLS } from './game.js?v=20261205.4';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.4';
+import { createEffects } from './effects.js?v=20261205.4';
+// Fit the actual projected lawn, mower strip, fence and unit silhouettes.
+// Orthographic scaling stays uniform; the steeper camera makes tiles nearly square.
+export function fitCamera(camera,w,h){
+  const angle=66*Math.PI/180, s=Math.sin(angle), c=Math.cos(angle);
+  camera.position.set(0,15*s,15*c);
+  camera.lookAt(0,0,0);
+  const minX=-5.5,maxX=5.25;
+  const minY=-3*s-.44*c;
+  const maxY=Math.max(3*s-.16*c,2.35*s+1.4*c,2*s+2.38*c);
+  const margin=.10, aspect=w/h;
+  const halfWidth=Math.max((maxX-minX)/2+margin,((maxY-minY)/2+margin)*aspect);
+  const halfHeight=halfWidth/aspect;
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+  Object.assign(camera,{left:cx-halfWidth,right:cx+halfWidth,top:cy+halfHeight,bottom:cy-halfHeight});
+  camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+  return h/(2*halfHeight);
+}
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -33,7 +50,9 @@ export function createScene(container,onTile,onSun) {
       const height=s.source==='sky'?.18+2.2*(1-t):.25+Math.sin(Math.PI*t)*.65;
       projected.set(s.x-4,height,s.row-2).project(camera);
       button.style.left=((projected.x+1)*50)+'%';
-      button.style.top=((1-projected.y)*50)+'%';
+      // Keep falling sun tokens tappable even at the edge of a tightly fitted view.
+      const half=button.offsetHeight/2;
+      button.style.top='clamp('+half+'px, '+((1-projected.y)*50)+'%, calc(100% - '+half+'px))';
       button.style.opacity=String(Math.min(1,Math.max(.25,(s.expires-game.time)/2)));
     }
     for(const [id,b] of sunButtons)if(!active.has(id)){b.remove();sunButtons.delete(id);}
@@ -56,16 +75,9 @@ export function createScene(container,onTile,onSun) {
   const effects=createEffects(scene);
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
-    // Fit the lawn and the tallest units without distorting the board.
-    const aspect=w/h;
-    // A lower viewing angle uses short, wide landscape viewports better.
-    const wide=aspect>=2.4;
-    camera.position.set(0,wide?8.2:10,wide?11:9);
-    camera.lookAt(0,wide?.2:0,0);
-    const halfWidth=Math.max(5.5,(wide?2.4:2.65)*aspect),halfHeight=halfWidth/aspect;
-    Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
-    camera.updateProjectionMatrix();renderer.setSize(w,h,false);
-    effects.resize(h/(2*halfHeight));
+    const pixelsPerUnit=fitCamera(camera,w,h);
+    renderer.setSize(w,h,false);
+    effects.resize(pixelsPerUnit);
   }
   new ResizeObserver(resize).observe(container);resize();
   const ray=new T.Raycaster();

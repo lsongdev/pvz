@@ -1,12 +1,10 @@
-import { plants } from './plants.js?v=20261205.3';
-import { remainingCooldown } from './game.js?v=20261205.3';
+import { plants } from './plants.js?v=20261205.4';
+import { remainingCooldown } from './game.js?v=20261205.4';
 export function createUI({onStart,onReset}){
   let selected='pea',notice='',noticeUntil=0;
   const selection=document.querySelector('#selection');
   const cards=document.querySelector('#cards');
-  // Temporary repeated cards to preview an expanded seed tray.
-  const entries=Object.entries(plants);
-  const buttons=[...entries,...entries,...entries].map(([type,spec])=>{
+  const buttons=Object.entries(plants).map(([type,spec])=>{
     const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;b.title=spec.name+' — '+spec.description;
     b.setAttribute('aria-label',spec.name+' · '+spec.cost+' sun');
     const name=document.createElement('span');name.className='plant-icon';name.textContent=spec.icon;name.setAttribute('aria-hidden','true');

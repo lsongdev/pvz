@@ -31,29 +31,40 @@ test('lawn renders and planting works',async({page},info)=>{
  for(const selector of ['main','#board canvas','#cards button','#start']){
    expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
  }
- await expect(page.locator('#cards button')).toHaveCount(21);
+ await expect(page.locator('#cards button')).toHaveCount(7);
  const layout=await page.evaluate(()=>{
    const cards=document.querySelector('#cards'),board=document.querySelector('#board');
    const r=cards.getBoundingClientRect(),b=board.getBoundingClientRect();
-   const scrollable=cards.scrollWidth>cards.clientWidth;
+   const unique=new Set([...cards.children].map(c=>c.dataset.plant)).size===cards.children.length;
+   const allFit=cards.scrollWidth<=cards.clientWidth+1;
+   const canScroll=getComputedStyle(cards).overflowX==='auto';
    const footer=document.querySelector('.bottom-bar').getBoundingClientRect();
    const wave=document.querySelector('#wave-hud').getBoundingClientRect();
    const progress=document.querySelector('#progress').getBoundingClientRect();
    const actions=document.querySelector('.bottom-actions').getBoundingClientRect();
    const play=document.querySelector('#start').getBoundingClientRect();
    const action=document.querySelector('#reset').getBoundingClientRect();
-   return {above:r.bottom<=b.top,scrollable,cardHeight:cards.firstElementChild.getBoundingClientRect().height,
+   return {above:r.bottom<=b.top,unique,allFit,canScroll,cardHeight:cards.firstElementChild.getBoundingClientRect().height,
      playerOrder:play.right<=wave.left+1&&wave.right<=actions.left+1,
      sameHeight:Math.abs(play.height-wave.height)<1&&Math.abs(action.height-wave.height)<1,
      below:footer.top>=b.bottom&&wave.top>=b.bottom&&actions.top>=b.bottom,
      compact:progress.height<=5, separate:wave.right<=actions.left+1};
  });
  expect(layout.above).toBe(true);
- expect(layout.scrollable).toBe(true);
+ expect(layout.unique).toBe(true);
+ expect(layout.allFit).toBe(true);
+ expect(layout.canScroll).toBe(true);
  expect(layout.playerOrder).toBe(true);
  expect(layout.sameHeight).toBe(true);
+ // Verify the scrolling fallback without adding duplicate production cards.
  const tray=page.locator('#cards');
- expect(await tray.evaluate(el=>{el.scrollLeft=el.scrollWidth;const end=el.scrollLeft;el.scrollLeft=0;return end;})).toBeGreaterThan(0);
+ expect(await tray.evaluate(el=>{
+   const extras=[...el.children].map(c=>c.cloneNode(true));
+   el.append(...extras,...extras.map(c=>c.cloneNode(true)));
+   const added=[...el.children].slice(7);
+   el.scrollLeft=el.scrollWidth;const end=el.scrollLeft;
+   added.forEach(c=>c.remove());el.scrollLeft=0;return end;
+ })).toBeGreaterThan(0);
  expect(layout.below).toBe(true);
  expect(layout.compact).toBe(true);
  expect(layout.separate).toBe(true);
@@ -66,6 +77,22 @@ test('lawn renders and planting works',async({page},info)=>{
  for(const value of localAssets.values())expect(value).toBe(version);
  await expect.poll(async()=>canvas.evaluate(el=>el.width>0&&el.height>0)).toBe(true);
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ const fit=await page.evaluate(async version=>{
+   const T=await import('three');
+   const {fitCamera}=await import('/src/scene.js?v='+version);
+   const {width:w,height:h}=document.querySelector('#board').getBoundingClientRect();
+   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,60);
+   fitCamera(camera,w,h);
+   const screen=(x,y,z)=>{const p=new T.Vector3(x,y,z).project(camera);return [(p.x+1)*w/2,(1-p.y)*h/2];};
+   const a=screen(0,0,0),b=screen(1,0,0),c=screen(0,0,1);
+   const ratio=Math.abs(c[1]-a[1])/Math.abs(b[0]-a[0]);
+   const top=screen(0,0,-2.5)[1],bottom=screen(0,0,2.5)[1];
+   const corners=[screen(-5.5,0,-3),screen(5.25,-.44,3)];
+   return {ratio,coverage:(bottom-top)/h,inside:corners.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),wide:w/h>=2.1};
+ },version);
+ expect(fit.ratio).toBeGreaterThan(.90);
+ expect(fit.inside).toBe(true);
+ if(fit.wide)expect(fit.coverage).toBeGreaterThan(.75);
  const lawn=await canvas.screenshot({path:info.outputPath('lawn.png')});
  const pixels=PNG.sync.read(lawn);
  let green=0,bright=0;
@@ -85,7 +112,7 @@ test('lawn renders and planting works',async({page},info)=>{
  await expect(page.locator('#sun')).toHaveText('☀ 50');
  await expect(page.getByRole('status')).toHaveText('Plant placed.');
  const peaCards=page.locator('[data-plant="pea"]');
- await expect(peaCards).toHaveCount(3);
+ await expect(peaCards).toHaveCount(1);
  expect(await peaCards.evaluateAll(cards=>cards.every(c=>c.disabled&&c.classList.contains('cooling')&&getComputedStyle(c,'::after').right==='0px'))).toBe(true);
  // Status messages must not resize the canvas or move its origin.
  const stableBox=async()=>{
@@ -116,7 +143,7 @@ test('lawn renders and planting works',async({page},info)=>{
    const landscape=innerWidth>innerHeight && innerHeight<=600;
    return root.scrollWidth<=innerWidth+1 && root.scrollHeight<=innerHeight+1 &&
      board.width>=innerWidth*.94 &&
-     board.height>=innerHeight*(landscape?.70:.60);
+     board.height>=innerHeight*(landscape?.75:.60);
  })).toBe(true);
  await expect(page.getByRole('button',{name:/Peashooter/}).first()).toBeDisabled();
  await page.getByRole('button',{name:/Shovel/}).click();

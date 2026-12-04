@@ -1,7 +1,7 @@
-import { createGame,plant,start,pause,update,removePlant,collectSun } from './game.js?v=20261205.3';
-import { createScene } from './scene.js?v=20261205.3';
-import { createUI } from './ui.js?v=20261205.3';
-import { createAudio } from './audio.js?v=20261205.3';
+import { createGame,plant,start,pause,update,removePlant,collectSun } from './game.js?v=20261205.4';
+import { createScene } from './scene.js?v=20261205.4';
+import { createUI } from './ui.js?v=20261205.4';
+import { createAudio } from './audio.js?v=20261205.4';
 
 let game=createGame();
 const audio=createAudio();
