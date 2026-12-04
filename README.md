@@ -23,7 +23,7 @@ Commit the updated references along with the frontend changes. This is a mainten
 
 - `src/game.js`: pure simulation and rules; no DOM or Three.js.
 - `src/plants.js`, `src/zombies.js`: unit definitions.
-- `src/scene.js`: orthographic camera, lawn, picking and rendering.
+- `src/scene.js`: perspective camera, lawn, picking and rendering.
 - `src/models.js`: procedural low-poly models and pose animation.
 - `src/effects.js`: bounded, batched transient particles.
 - `src/ui.js`: HTML controls.
@@ -43,7 +43,7 @@ Plants have growth, idle and attack/production poses. Zombies have separate walk
 
 ## Layout
 
-The game fills the dynamic viewport, with safe-area padding. The sun balance and horizontally scrollable seed tray occupy the top toolbar. A player-style bottom bar has a play/pause button on the left, a framed wave timeline in the center and tools/audio on the right, with a fixed-height status area. Pause freezes simulation, visuals, cooldowns and sun collection; resume continues the same game. Seed cooldowns reveal from left to right. The seed tray contains seven unique plant types and retains horizontal scrolling for future expansion. In portrait the sun and tray occupy separate rows and the status has a dedicated line. A 35-degree orthographic camera fits the projected lawn, mower strip, fence and character silhouettes. The lower three-quarter view deliberately favors readable faces and vertical depth over square-looking tiles. Falling sun tokens are clamped to the visible area rather than reserving extra sky space. Vertical padding is reduced to two pixels or the device safe area, whichever is greater. Wide screens prioritize lawn height without stretching or clipping the board. Portrait keeps the whole lawn visible, which necessarily leaves some vertical space.
+The game fills the dynamic viewport, with safe-area padding. The sun balance and horizontally scrollable seed tray occupy the top toolbar. A player-style bottom bar has a play/pause button on the left, a framed wave timeline in the center and tools/audio on the right, with a fixed-height status area. Pause freezes simulation, visuals, cooldowns and sun collection; resume continues the same game. Seed cooldowns reveal from left to right. The seed tray contains seven unique plant types and retains horizontal scrolling for future expansion. In portrait the sun and tray occupy separate rows and the status has a dedicated line. A fixed 40-degree perspective camera with adaptive field of view fits playable content. Front lanes are moderately larger than rear lanes; a continuous garden surface replaces the raised slab. Viewing angle is independent of viewport aspect. Falling sun tokens are clamped to the visible area rather than reserving extra sky space. Vertical padding is reduced to two pixels or the device safe area, whichever is greater. Wide screens prioritize lawn height without stretching or clipping the board. Portrait keeps the full lawn visible in a compact landscape-shaped board with controls adjacent; remaining space lies outside the canvas. Screen orientation is never locked.
 
 ## Audio
 

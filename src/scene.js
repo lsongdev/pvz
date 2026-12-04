@@ -1,30 +1,30 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.5';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.5';
-import { createEffects } from './effects.js?v=20261205.5';
-// Fit the actual projected lawn, mower strip, fence and unit silhouettes.
-// Keep a low three-quarter view so character faces and vertical silhouettes stay visible.
+import { ROWS,COLS } from './game.js?v=20261205.6';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.6';
+import { createEffects } from './effects.js?v=20261205.6';
+// Viewing angle and perspective strength are independent of viewport aspect.
 export function fitCamera(camera,w,h){
-  const angle=35*Math.PI/180, s=Math.sin(angle), c=Math.cos(angle);
-  camera.position.set(0,15*s,15*c);
-  camera.lookAt(0,0,0);
-  const minX=-5.5,maxX=5.25;
-  const minY=-3*s-.44*c;
-  // Fit the tallest zombie in the rear lane. Falling sun is clamped separately.
-  const maxY=Math.max(3*s-.16*c,2.35*s+1.5*c);
-  const margin=.12, aspect=w/h;
-  const halfWidth=Math.max((maxX-minX)/2+margin,((maxY-minY)/2+margin)*aspect);
-  const halfHeight=halfWidth/aspect;
-  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
-  Object.assign(camera,{left:cx-halfWidth,right:cx+halfWidth,top:cy+halfHeight,bottom:cy-halfHeight});
+  const angle=40*Math.PI/180,s=Math.sin(angle),c=Math.cos(angle);
+  const distance=20,target=new T.Vector3(-.18,.60,0);
+  camera.aspect=w/h;
+  let tan=0;
+  // Include all playable cells, mower/entry strips, and character silhouettes.
+  for(const x of [-5.5,5.25])for(const z of [-2.55,2.55])for(const y of [0,1.5]){
+    const dy=y-target.y;
+    const depth=distance-s*dy-c*z,up=c*dy-s*z;
+    tan=Math.max(tan,Math.abs(x-target.x)/(depth*camera.aspect*.97),
+      Math.abs(up)/(depth*.96));
+  }
+  camera.fov=2*Math.atan(tan)*180/Math.PI;
+  camera.position.copy(target).add(new T.Vector3(0,s*distance,c*distance));
+  camera.lookAt(target);
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  return h/(2*halfHeight);
+  return h/(2*distance*tan);
 }
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
-  scene.background=new T.Color(0x345a38);
-  const camera=new T.OrthographicCamera(-6,6,4,-4,.1,60);
-  camera.position.set(0,10,9);camera.lookAt(0,0,0);
+  scene.background=new T.Color(0x78914b);
+  const camera=new T.PerspectiveCamera(24,1,.1,200);
   const renderer=new T.WebGLRenderer({antialias:true});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
@@ -50,7 +50,8 @@ export function createScene(container,onTile,onSun) {
       const t=Math.min(1,elapsed/s.fall);
       const height=s.source==='sky'?.18+2.2*(1-t):.25+Math.sin(Math.PI*t)*.65;
       projected.set(s.x-4,height,s.row-2).project(camera);
-      button.style.left=((projected.x+1)*50)+'%';
+      const halfWidth=button.offsetWidth/2;
+      button.style.left='clamp('+halfWidth+'px, '+((projected.x+1)*50)+'%, calc(100% - '+halfWidth+'px))';
       // Keep falling sun tokens tappable even at the edge of a tightly fitted view.
       const half=button.offsetHeight/2;
       button.style.top='clamp('+half+'px, '+((1-projected.y)*50)+'%, calc(100% - '+half+'px))';
@@ -63,16 +64,25 @@ export function createScene(container,onTile,onSun) {
   sun.position.set(-5,10,5);sun.castShadow=true;
   Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});
   sun.shadow.mapSize.set(1024,1024);sun.shadow.bias=-.0005;scene.add(sun);
-  const tileGeometry=new T.BoxGeometry(.97,.16,.97);
+  const tileGeometry=new T.BoxGeometry(.985,.035,.985);
   const tileMaterials=[0x79a34d,0x8ab458].map(color=>new T.MeshStandardMaterial({color}));
   const tiles=[];
   for(let row=0;row<ROWS;row++)for(let col=0;col<COLS;col++){
     const tile=new T.Mesh(tileGeometry,tileMaterials[(row+col)%2]);
-    tile.position.set(col-4,-.08,row-2);tile.receiveShadow=true;
+    tile.position.set(col-4,-.0175,row-2);tile.receiveShadow=true;
     tile.userData={row,col};scene.add(tile);tiles.push(tile);
   }
-  const ground=new T.Mesh(new T.BoxGeometry(10,.28,6),new T.MeshStandardMaterial({color:0x47683b}));
-  ground.position.y=-.30;ground.receiveShadow=true;scene.add(ground,gardenModel());
+  // A continuous surface replaces the raised, isolated rectangular slab.
+  const ground=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x6f8f45}));
+  ground.rotation.x=-Math.PI/2;ground.position.y=-.038;ground.receiveShadow=true;
+  scene.add(ground,gardenModel());
+  function strip(x,z,w,d,color){
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color}));
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,-.034,z);mesh.receiveShadow=true;scene.add(mesh);
+  }
+  strip(-5.03,0,1.05,5,0x939478);
+  strip(0,-2.86,200,.72,0x597c3c);
+  strip(0,2.72,200,.39,0x64863e);
   const effects=createEffects(scene);
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;

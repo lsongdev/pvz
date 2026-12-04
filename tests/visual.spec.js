@@ -81,20 +81,28 @@ test('lawn renders and planting works',async({page},info)=>{
    const T=await import('three');
    const {fitCamera}=await import('/src/scene.js?v='+version);
    const {width:w,height:h}=document.querySelector('#board').getBoundingClientRect();
-   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,60);
+   const camera=new T.PerspectiveCamera();
    fitCamera(camera,w,h);
    const screen=(x,y,z)=>{const p=new T.Vector3(x,y,z).project(camera);return [(p.x+1)*w/2,(1-p.y)*h/2];};
-   const a=screen(0,0,0),b=screen(1,0,0),c=screen(0,0,1);
-   const ratio=Math.abs(c[1]-a[1])/Math.abs(b[0]-a[0]);
-   const top=screen(0,0,-2.5)[1],bottom=screen(0,0,2.5)[1];
-   const corners=[screen(-5.5,0,-3),screen(5.25,-.44,3),screen(4.85,1.5,-2.35)];
-   return {ratio,coverage:(bottom-top)/h,inside:corners.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),wide:w/h>=2.1};
+   const widthAt=z=>Math.abs(screen(1,0,z)[0]-screen(0,0,z)[0]);
+   const bounds=[];
+   for(const x of [-5.5,5.25])for(const z of [-2.55,2.55])for(const y of [0,1.5])bounds.push(screen(x,y,z));
+   const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
+   let correct=true;
+   for(let row=0;row<5;row++)for(let col=0;col<9;col++){
+     const [x,y]=screen(col-4,0,row-2);
+     ray.setFromCamera(new T.Vector2(x/w*2-1,1-y/h*2),camera);
+     const hit=ray.ray.intersectPlane(plane,new T.Vector3());
+     correct&&=!!hit&&Math.abs(hit.x-(col-4))<1e-5&&Math.abs(hit.z-(row-2))<1e-5;
+   }
+   const direction=camera.getWorldDirection(new T.Vector3());
+   return {angle:Math.asin(-direction.y)*180/Math.PI,depth:widthAt(2)/widthAt(-2),inside:bounds.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),correct};
  },version);
- // Guard the readable three-quarter view rather than requiring square tiles.
- expect(fit.ratio).toBeGreaterThan(.55);
- expect(fit.ratio).toBeLessThan(.62);
+ expect(fit.angle).toBeCloseTo(40,3);
+ expect(fit.depth).toBeGreaterThan(1.1);
+ expect(fit.depth).toBeLessThan(1.3);
  expect(fit.inside).toBe(true);
- if(fit.wide)expect(fit.coverage).toBeGreaterThan(.53);
+ expect(fit.correct).toBe(true);
  const lawn=await canvas.screenshot({path:info.outputPath('lawn.png')});
  const pixels=PNG.sync.read(lawn);
  let green=0,bright=0;
@@ -145,7 +153,10 @@ test('lawn renders and planting works',async({page},info)=>{
    const landscape=innerWidth>innerHeight && innerHeight<=600;
    return root.scrollWidth<=innerWidth+1 && root.scrollHeight<=innerHeight+1 &&
      board.width>=innerWidth*.94 &&
-     board.height>=innerHeight*(landscape?.75:.60);
+     (innerWidth<innerHeight&&innerWidth<=700
+       ? board.height>=board.width*.50&&board.height<=board.width*.55&&
+         document.querySelector('.bottom-bar').getBoundingClientRect().top-board.bottom<=7
+       : board.height>=innerHeight*(landscape?.75:.60));
  })).toBe(true);
  await expect(page.getByRole('button',{name:/Peashooter/}).first()).toBeDisabled();
  await page.getByRole('button',{name:/Shovel/}).click();

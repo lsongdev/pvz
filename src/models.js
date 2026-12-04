@@ -204,9 +204,9 @@ export function gardenModel(){
   // Small back-border decorations, outside the playable tiles.
   for(let i=0;i<12;i++){
     const x=-4.85+i*.87;
-    const post=box(.09,.27,.09,0xbca77b,x,.025,-2.83);g.add(post);
+    const post=box(.09,.27,.09,0xbca77b,x,.13,-2.83);g.add(post);
   }
-  g.add(box(9.7,.065,.065,0xc9b58b,0,.07,-2.83));
+  g.add(box(9.7,.065,.065,0xc9b58b,0,.19,-2.83));
   for(let i=0;i<10;i++){
     const x=-4.6+i*1.02,z=-2.65;
     g.add(oval(.085,0x63953c,x,.025,z,1.4,.60,1));
