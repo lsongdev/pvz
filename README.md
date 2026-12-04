@@ -18,6 +18,10 @@ No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
 
 First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves, combat and win/loss.
 
+## Layout
+
+The game fills the dynamic viewport, with safe-area padding. On short landscape screens the plant cards and controls move into a compact sidebar so the lawn can use the full remaining height. The orthographic camera fits the lawn and units without stretching the board. Portrait keeps the whole lawn visible, which necessarily leaves some vertical space.
+
 ## Tests
 
 ```sh
@@ -27,4 +31,4 @@ npm test
 ```
 
 GitHub Actions runs pure rule tests and headless Chromium on every push and PR.
-Browser tests check layout, WebGL screenshot pixels and planting interactions on desktop and mobile, and retain screenshots as artifacts. The CDN module is served from the identical pinned npm version during tests for reproducibility. Pixel checks are smoke tests, not approved golden-image comparisons; establish golden baselines after reviewing the first screenshots.
+Browser tests check layout, WebGL screenshot pixels and planting interactions on desktop, mobile portrait and mobile landscape, and retain screenshots as artifacts. The CDN module is served from the identical pinned npm version during tests for reproducibility. Pixel checks are smoke tests, not approved golden-image comparisons; establish golden baselines after reviewing the first screenshots.

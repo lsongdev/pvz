@@ -32,7 +32,14 @@ test('lawn renders and planting works',async({page},info)=>{
  const planted=await canvas.screenshot({path:info.outputPath('planted.png')});
  expect(planted.equals(lawn)).toBe(false);
  await page.screenshot({path:info.outputPath('game.png'),fullPage:true});
- await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>{
+   const root=document.documentElement;
+   const board=document.querySelector('#board').getBoundingClientRect();
+   const landscape=innerWidth>innerHeight && innerHeight<=600;
+   return root.scrollWidth<=innerWidth+1 && root.scrollHeight<=innerHeight+1 &&
+     board.width>=innerWidth*(landscape?.68:.90) &&
+     board.height>=innerHeight*(landscape?.90:.60);
+ })).toBe(true);
  await page.getByRole('button',{name:'Start wave'}).click();
  await expect(page.getByRole('status')).toContainText('Wave 1 / 10');
  await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});

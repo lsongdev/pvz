@@ -27,7 +27,8 @@ export function createScene(container,onTile) {
   ground.position.y=-.30;ground.receiveShadow=true;scene.add(ground);
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
-    const aspect=w/h, halfWidth=Math.max(5.8,3.6*aspect),halfHeight=halfWidth/aspect;
+    // Fit the lawn and the tallest units without distorting the board.
+    const aspect=w/h, halfWidth=Math.max(5.25,2.55*aspect),halfHeight=halfWidth/aspect;
     Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);
   }
