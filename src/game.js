@@ -1,6 +1,6 @@
-import { plants } from './plants.js?v=20261205.2';
-import { zombies } from './zombies.js?v=20261205.2';
-import { lawn, schedule } from './levels.js?v=20261205.2';
+import { plants } from './plants.js?v=20261205.3';
+import { zombies } from './zombies.js?v=20261205.3';
+import { lawn, schedule } from './levels.js?v=20261205.3';
 
 export const ROWS = 5, COLS = 9;
 const playable = g => g.phase === 'ready' || g.phase === 'running';
@@ -43,7 +43,10 @@ export function collectSun(g,id) {
   return true;
 }
 export function start(g) {
-  if(g.phase==='ready')g.phase='running';
+  if(g.phase==='ready'||g.phase==='paused')g.phase='running';
+}
+export function pause(g){
+  if(g.phase==='running')g.phase='paused';
 }
 function fire(g,p,spec,emit){
   p.firedAt=g.time;

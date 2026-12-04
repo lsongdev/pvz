@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PVZ · Lawn Defense</title>
-<link rel="stylesheet" href="./style.css?v=20261205.2">
+<link rel="stylesheet" href="./style.css?v=20261205.3">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -16,12 +16,13 @@
 </header>
 <div id="board" aria-label="Game board"><div id="result" hidden><div class="result-panel"><h2 id="result-title"></h2><p id="result-text"></p><button id="play-again">Play again</button></div></div></div>
 <footer class="bottom-bar">
-  <div class="game-info"><span id="selection">Peashooter</span><span id="status" role="status">Choose a plant and a lawn tile.</span></div>
+  <button id="start" class="play-control" type="button" aria-label="Start wave" title="Start wave"><span id="play-icon" aria-hidden="true">▶</span></button>
   <div id="wave-hud"><span id="wave">Prepare your lawn</span><progress id="progress" aria-label="Wave progress" value="0" max="1"></progress></div>
+  <div class="game-info"><span id="selection">Peashooter</span><span id="status" role="status">Choose a plant and a lawn tile.</span></div>
   <div class="bottom-actions">
     <div class="tools" role="group" aria-label="Game controls">
     <button id="shovel" type="button" aria-pressed="false" aria-label="Shovel" title="Remove a plant"><span aria-hidden="true">♠</span><span class="tool-label">Shovel</span></button>
-    <button id="start" type="button" aria-label="Start wave" title="Start wave"><span aria-hidden="true">▶</span><span class="tool-label">Start</span></button>
+    
     <button id="reset" type="button" aria-label="Restart" title="Restart"><span aria-hidden="true">↻</span><span class="tool-label">Restart</span></button>
   </div>
     <div class="audio-controls" role="group" aria-label="Audio">
@@ -31,6 +32,6 @@
   </div>
 </footer>
 </main>
-<script type="module" src="./src/main.js?v=20261205.2"></script>
+<script type="module" src="./src/main.js?v=20261205.3"></script>
 </body>
 </html>

@@ -84,10 +84,9 @@ export function plantModel(type){
     const hole=mesh(new T.CircleGeometry(.10,12),icy?0x24576b:0x244e28,.384,0,0);
     hole.rotation.y=Math.PI/2;head.add(hole);
     rim.name='muzzle';
-    // Two symmetric dots on the upper face, never separate pupils.
-    const features=face(head,1);
-    features.rotation.y=Math.PI/4;
-    eyes(features,0,.125,.211,.061,.033);
+    // One small visible-side eye, no second eye or pupil.
+    const eye=oval(.036,0x293320,.075,.11,.212, .85,1,.28);
+    eye.rotation.y=.35;eye.name='eye';head.add(eye);
     head.add(oval(.095,icy?0x4ba5be:0x4c9239,-.22,.13,-.04,1.3,.4,.7));
     if(icy){
       for(const z of [-.12,0,.12]){

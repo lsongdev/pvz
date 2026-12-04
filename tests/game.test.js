@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame,plant,start,update,removePlant,collectSun,remainingCooldown } from '../src/game.js';
+import { createGame,plant,start,pause,update,removePlant,collectSun,remainingCooldown } from '../src/game.js';
 const advance=(g,seconds,emit)=>{for(let i=0;i<Math.round(seconds*60);i++)update(g,1/60,emit);};
 test('planting costs sun, rejects duplicates, respects cooldown and shovel',()=>{
  const g=createGame();assert.equal(plant(g,'pea',2,4),true);
@@ -81,4 +81,15 @@ test('mine arms before triggering, runner travels faster',()=>{
    {id:821,type:'runner',row:0,x:8,hp:90},{id:822,type:'basic',row:1,x:8,hp:100});
  advance(g,.5);assert.equal(g.plants.length,0);assert.ok(!g.zombies.some(z=>z.id===820));
  assert.ok(g.zombies.find(z=>z.id===821).x<g.zombies.find(z=>z.id===822).x);
+});
+
+test('pause freezes simulation and rejects actions until resume',()=>{
+ const g=createGame();plant(g,'pea',0,1);start(g);advance(g,3.2);
+ const token=g.suns[0].id;pause(g);assert.equal(g.phase,'paused');
+ const snapshot=structuredClone(g);
+ advance(g,10);assert.equal(plant(g,'nut',2,1),false);
+ assert.equal(removePlant(g,0,1),false);assert.equal(collectSun(g,token),false);
+ assert.deepEqual(g,snapshot);
+ start(g);assert.equal(g.phase,'running');assert.equal(collectSun(g,token),true);
+ advance(g,1);assert.ok(g.time>snapshot.time);
 });

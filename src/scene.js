@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.2';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.2';
-import { createEffects } from './effects.js?v=20261205.2';
+import { ROWS,COLS } from './game.js?v=20261205.3';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.3';
+import { createEffects } from './effects.js?v=20261205.3';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -17,7 +17,7 @@ export function createScene(container,onTile,onSun) {
   const projected=new T.Vector3();
   function renderSuns(game){
     const active=new Set();
-    if(game.phase==='running')for(const s of game.suns){
+    if(game.phase==='running'||game.phase==='paused')for(const s of game.suns){
       active.add(s.id);
       let button=sunButtons.get(s.id);
       if(!button){
@@ -27,6 +27,7 @@ export function createScene(container,onTile,onSun) {
         button.addEventListener('click',()=>onSun(s.id));
         sunLayer.append(button);sunButtons.set(s.id,button);
       }
+      button.disabled=game.phase==='paused';
       const elapsed=game.time-s.born;
       const t=Math.min(1,elapsed/s.fall);
       const height=s.source==='sky'?.18+2.2*(1-t):.25+Math.sin(Math.PI*t)*.65;

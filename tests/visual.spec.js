@@ -31,21 +31,29 @@ test('lawn renders and planting works',async({page},info)=>{
  for(const selector of ['main','#board canvas','#cards button','#start']){
    expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
  }
- await expect(page.locator('#cards button')).toHaveCount(7);
+ await expect(page.locator('#cards button')).toHaveCount(21);
  const layout=await page.evaluate(()=>{
    const cards=document.querySelector('#cards'),board=document.querySelector('#board');
    const r=cards.getBoundingClientRect(),b=board.getBoundingClientRect();
-   const allFit=cards.scrollWidth<=cards.clientWidth+1;
+   const scrollable=cards.scrollWidth>cards.clientWidth;
    const footer=document.querySelector('.bottom-bar').getBoundingClientRect();
    const wave=document.querySelector('#wave-hud').getBoundingClientRect();
    const progress=document.querySelector('#progress').getBoundingClientRect();
    const actions=document.querySelector('.bottom-actions').getBoundingClientRect();
-   return {above:r.bottom<=b.top,allFit,cardHeight:cards.firstElementChild.getBoundingClientRect().height,
+   const play=document.querySelector('#start').getBoundingClientRect();
+   const action=document.querySelector('#reset').getBoundingClientRect();
+   return {above:r.bottom<=b.top,scrollable,cardHeight:cards.firstElementChild.getBoundingClientRect().height,
+     playerOrder:play.right<=wave.left+1&&wave.right<=actions.left+1,
+     sameHeight:Math.abs(play.height-wave.height)<1&&Math.abs(action.height-wave.height)<1,
      below:footer.top>=b.bottom&&wave.top>=b.bottom&&actions.top>=b.bottom,
      compact:progress.height<=5, separate:wave.right<=actions.left+1};
  });
  expect(layout.above).toBe(true);
- expect(layout.allFit).toBe(true);
+ expect(layout.scrollable).toBe(true);
+ expect(layout.playerOrder).toBe(true);
+ expect(layout.sameHeight).toBe(true);
+ const tray=page.locator('#cards');
+ expect(await tray.evaluate(el=>{el.scrollLeft=el.scrollWidth;const end=el.scrollLeft;el.scrollLeft=0;return end;})).toBeGreaterThan(0);
  expect(layout.below).toBe(true);
  expect(layout.compact).toBe(true);
  expect(layout.separate).toBe(true);
@@ -69,13 +77,16 @@ test('lawn renders and planting works',async({page},info)=>{
  const total=pixels.width*pixels.height;
  expect(green/total).toBeGreaterThan(.35);expect(bright/total).toBeGreaterThan(.12);
  expect(await page.evaluate(()=>window.audioProbe.contexts.length)).toBe(0);
- await page.getByRole('button',{name:/Peashooter/}).click();
+ await page.getByRole('button',{name:/Peashooter/}).first().click();
  await expect.poll(()=>page.evaluate(()=>window.audioProbe.contexts[0]?.state)).toBe('running');
  await expect.poll(()=>page.evaluate(()=>window.audioProbe.notes)).toBeGreaterThan(0);
  const box=await canvas.boundingBox();
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.locator('#sun')).toHaveText('☀ 50');
  await expect(page.getByRole('status')).toHaveText('Plant placed.');
+ const peaCards=page.locator('[data-plant="pea"]');
+ await expect(peaCards).toHaveCount(3);
+ expect(await peaCards.evaluateAll(cards=>cards.every(c=>c.disabled&&c.classList.contains('cooling')&&getComputedStyle(c,'::after').right==='0px'))).toBe(true);
  // Status messages must not resize the canvas or move its origin.
  const stableBox=async()=>{
    const current=await canvas.boundingBox();
@@ -107,18 +118,37 @@ test('lawn renders and planting works',async({page},info)=>{
      board.width>=innerWidth*.94 &&
      board.height>=innerHeight*(landscape?.70:.60);
  })).toBe(true);
- await expect(page.getByRole('button',{name:/Peashooter/})).toBeDisabled();
+ await expect(page.getByRole('button',{name:/Peashooter/}).first()).toBeDisabled();
  await page.getByRole('button',{name:/Shovel/}).click();
  await expect(page.locator('#selection')).toHaveText('Shovel');
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.getByRole('status')).toHaveText('Plant removed.');
  await stableBox();
- await page.getByRole('button',{name:/Sunflower/}).click();
+ await page.getByRole('button',{name:/Sunflower/}).first().click();
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.locator('#sun')).toHaveText('☀ 0');
  await page.getByRole('button',{name:'Start wave'}).click();
  const sunToken=page.getByRole('button',{name:'Collect 25 sun'}).first();
  await expect(sunToken).toBeVisible({timeout:15000});
+ const play=page.locator('#start');
+ await expect(play).toHaveAccessibleName('Pause');
+ await play.click();
+ await expect(play).toHaveAccessibleName('Resume');
+ await expect(page.getByRole('status')).toHaveText('Paused');
+ await expect(sunToken).toBeDisabled();
+ const pausedSnapshot=await page.evaluate(()=>({
+   progress:document.querySelector('#progress').value,
+   tokens:[...document.querySelectorAll('.sun-token')].map(e=>[e.style.left,e.style.top]),
+   cooldown:document.querySelector('[data-plant="pea"]').style.getPropertyValue('--cooldown')
+ }));
+ await page.waitForTimeout(700);
+ expect(await page.evaluate(()=>({
+   progress:document.querySelector('#progress').value,
+   tokens:[...document.querySelectorAll('.sun-token')].map(e=>[e.style.left,e.style.top]),
+   cooldown:document.querySelector('[data-plant="pea"]').style.getPropertyValue('--cooldown')
+ }))).toEqual(pausedSnapshot);
+ await play.click();
+ await expect(play).toHaveAccessibleName('Pause');
  await sunToken.click();
  await expect(page.locator('#sun')).toHaveText('☀ 25');
  await expect(page.locator('#wave')).toHaveText('Wave 1 / 3',{timeout:20000});
@@ -143,16 +173,14 @@ test('lawn renders and planting works',async({page},info)=>{
    const direction=(model,name)=>model.getObjectByName(name).getWorldDirection(new T.Vector3());
    const facing=direction(pea,'muzzle').x>.8&&direction(nut,'face').x>.8&&direction(zombie,'face').x<-.8;
    const decorative=direction(flower,'flower-disk').z>.95&&!flower.getObjectByName('eye');
-   const pair=pea.getObjectByName('face').children.filter(e=>e.name==='eye');
-   const symmetric=pair.length===2 && Math.abs(pair[0].position.x+pair[1].position.x)<1e-6 &&
-     pair[0].position.y===pair[1].position.y && pair[0].position.z===pair[1].position.z &&
-     pair[0].geometry.parameters.radius===pair[1].geometry.parameters.radius;
+   const singleEye=model=>{let count=0;model.traverse(e=>{if(e.name==='eye')count++;});return count===1;};
+   const oneEye=singleEye(pea)&&pea.getObjectByName('eye').scale.z<.3;
    const extras=['snow','repeater','cherry','mine'].map(plantModel);
    const runner=zombieModel('runner');
    const extraModels=[...extras,runner].every(model=>model.children.length>0);
    [...extras,runner].forEach(disposeModel);
    const subtleEyes=[nut,zombie].every(model=>{const eye=model.getObjectByName('eye');return eye&&eye.scale.z<.3;});
-   const checks=[facing,decorative,symmetric,extraModels,subtleEyes,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+   const checks=[facing,decorative,oneEye,extraModels,subtleEyes,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
      zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
    [pea,nut,flower,zombie].forEach(disposeModel);return checks;
  },version);

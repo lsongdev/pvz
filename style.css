@@ -20,14 +20,16 @@ button:disabled { opacity:.5; cursor:default; }
 .plant { position:relative; flex:0 0 70px; height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:3px; overflow:hidden; }
 .plant-icon { font-size:27px; line-height:1; }
 .plant-cost { font-size:12px; line-height:1.2; font-variant-numeric:tabular-nums; }
-.plant::after { content:''; position:absolute; inset:0 auto 0 0; width:var(--cooldown,0%); background:#14251e77; pointer-events:none; }
-.plant .cooldown-label { position:absolute; inset:auto 2px 2px auto; font-size:10px; line-height:1; z-index:1; padding:2px; border-radius:3px; background:#14251e; color:#f3f4e8; }
+.plant::after { content:''; position:absolute; inset:0 0 0 auto; width:var(--cooldown,0%); background:#14251e77; pointer-events:none; }
+.plant.cooling::before { content:''; position:absolute; inset:auto auto 0 0; width:var(--recharge,0%); height:3px; background:#d4e9a5; z-index:2; pointer-events:none; }
+.plant .cooldown-label { position:absolute; inset:2px 2px auto auto; font-size:10px; line-height:1; z-index:1; padding:2px; border-radius:3px; background:#14251e; color:#f3f4e8; }
 .plant .cooldown-label:empty { display:none; }
-.bottom-bar { display:grid; grid-template-columns:minmax(0,1fr) clamp(110px,18vw,220px) auto; align-items:center; gap:10px; min-width:0; color:#c1d3bd; }
+.bottom-bar { display:grid; grid-template-columns:auto minmax(0,1fr) clamp(100px,20vw,240px) auto; align-items:center; gap:6px; min-width:0; color:#c1d3bd; }
+.play-control { width:42px; height:40px; padding:0; display:grid; place-items:center; font-size:19px; line-height:1; background:#d4e9a5; color:#23351e; border-color:#d4e9a5; }
 .game-info { display:grid; grid-template-rows:15px 15px; min-width:0; font-size:12px; line-height:15px; }
 #selection,#status { display:block; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 #selection { color:#d4e9a5; font-weight:650; }
-#wave-hud { display:grid; grid-template-rows:15px 4px; gap:3px; align-content:center; min-width:0; font-size:11px; line-height:15px; }
+#wave-hud { display:grid; grid-template-rows:15px 4px; gap:5px; align-content:center; min-width:0; height:40px; padding:4px 9px; font-size:11px; line-height:15px; border:1px solid #6e8a74; border-radius:8px; background:#294438; }
 #wave { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 #wave.warning { color:#ffdb75; font-weight:800; }
 #progress { display:block; width:100%; height:4px; border:0; border-radius:3px; overflow:hidden; appearance:none; -webkit-appearance:none; background:#3f5947; color:#d4e9a5; }
@@ -36,7 +38,7 @@ button:disabled { opacity:.5; cursor:default; }
 #progress::-moz-progress-bar { background:#d4e9a5; border-radius:3px; }
 .bottom-actions,.audio-controls,.tools { display:flex; align-items:center; gap:4px; }
 .audio-controls { padding-left:5px; border-left:1px solid #42604c; }
-.audio-controls button,.tools button { display:flex; align-items:center; justify-content:center; gap:4px; min-width:40px; height:36px; padding:0 7px; font-size:17px; line-height:1; }
+.audio-controls button,.tools button { display:flex; align-items:center; justify-content:center; gap:4px; min-width:40px; height:40px; padding:0 7px; font-size:17px; line-height:1; }
 .audio-controls button[aria-pressed=false] { opacity:.55; }
 .tool-label { font-size:11px; white-space:nowrap; }
 #board { position:relative; min-width:0; min-height:0; overflow:hidden; border-radius:10px; background:#345a38; }
@@ -55,7 +57,7 @@ canvas { display:block; width:100%; height:100%; touch-action:manipulation; }
   .plant-icon { font-size:24px; }
   .plant-cost { font-size:11px; }
   .bottom-bar { gap:6px; }
-  .audio-controls button,.tools button { min-width:36px; width:36px; height:36px; padding:0; font-size:17px; }
+  .audio-controls button,.tools button { min-width:40px; width:40px; height:40px; padding:0; font-size:17px; }
   .tool-label { display:none; }
 }
 @media (orientation:portrait) and (max-width:700px) {
@@ -63,8 +65,12 @@ canvas { display:block; width:100%; height:100%; touch-action:manipulation; }
   #sun { justify-self:start; height:30px; min-width:70px; padding:3px 8px; font-size:14px; }
   #cards { gap:4px; }
   .plant { flex-basis:max(44px,calc((100% - 24px)/7)); height:52px; }
-  .bottom-bar { grid-template-columns:minmax(0,1fr) auto; gap:4px 6px; }
-  .game-info { grid-column:1 / -1; display:flex; align-items:center; gap:8px; height:15px; }
+  .bottom-bar { grid-template-columns:auto minmax(0,1fr) auto; gap:4px; }
+  .game-info { grid-column:1 / -1; grid-row:1; display:flex; align-items:center; gap:8px; height:15px; }
+  .play-control { grid-column:1; grid-row:2; }
+  #wave-hud { grid-column:2; grid-row:2; padding-inline:5px; }
+  .bottom-actions { grid-column:3; grid-row:2; }
+  .audio-controls button,.tools button { min-width:36px; width:36px; }
   #selection { flex:0 0 auto; max-width:45%; }
   #status { flex:1 1 0; text-align:right; }
 }
@@ -73,4 +79,6 @@ canvas { display:block; width:100%; height:100%; touch-action:manipulation; }
   #sun { font-size:14px; }
   .game-info { font-size:11px; }
 }
+.paused .sun-token { animation-play-state:paused; cursor:default; }
+.paused .sun-token:disabled { opacity:1; }
 @media (prefers-reduced-motion:reduce) { .sun-token { animation:none; } }
