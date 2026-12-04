@@ -9,6 +9,14 @@ test('lawn renders and planting works',async({page},info)=>{
    if(!['three.module.js','three.core.js'].includes(name))return route.abort();
    await route.fulfill({body:await readFile(new URL('../node_modules/three/build/'+name,import.meta.url)),contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}});
  });
+ await page.addInitScript(()=>{
+   const Native=window.AudioContext;
+   window.audioProbe={contexts:[],notes:0};
+   window.AudioContext=class extends Native{
+     constructor(...args){super(...args);window.audioProbe.contexts.push(this);}
+     createOscillator(){window.audioProbe.notes++;return super.createOscillator();}
+   };
+ });
  await page.goto('/');
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
  await expect.poll(async()=>canvas.evaluate(el=>el.width>0&&el.height>0)).toBe(true);
@@ -23,7 +31,10 @@ test('lawn renders and planting works',async({page},info)=>{
  }
  const total=pixels.width*pixels.height;
  expect(green/total).toBeGreaterThan(.35);expect(bright/total).toBeGreaterThan(.12);
+ expect(await page.evaluate(()=>window.audioProbe.contexts.length)).toBe(0);
  await page.getByRole('button',{name:/Peashooter/}).click();
+ await expect.poll(()=>page.evaluate(()=>window.audioProbe.contexts[0]?.state)).toBe('running');
+ await expect.poll(()=>page.evaluate(()=>window.audioProbe.notes)).toBeGreaterThan(0);
  const box=await canvas.boundingBox();
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.locator('#sun')).toHaveText('☀ 50');
@@ -45,5 +56,13 @@ test('lawn renders and planting works',async({page},info)=>{
  await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
+ const music=page.getByRole('button',{name:'Music',exact:true});
+ const effects=page.getByRole('button',{name:'Sound effects'});
+ await music.click();await effects.click();
+ await expect(music).toHaveAttribute('aria-pressed','false');
+ await expect(effects).toHaveAttribute('aria-pressed','false');
+ await page.reload();
+ await expect(music).toHaveAttribute('aria-pressed','false');
+ await expect(effects).toHaveAttribute('aria-pressed','false');
  expect(errors).toEqual([]);
 });

@@ -14,6 +14,7 @@ No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
 - `src/scene.js`: orthographic camera, lawn, picking and rendering.
 - `src/models.js`: procedural low-poly models.
 - `src/ui.js`: HTML controls.
+- `src/audio.js`: original procedural soundtrack and effects using Web Audio API.
 - `src/main.js`: connects the pieces and runs the simulation.
 
 First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves, combat and win/loss.
@@ -21,6 +22,10 @@ First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves,
 ## Layout
 
 The game fills the dynamic viewport, with safe-area padding. On short landscape screens the plant cards and controls move into a compact sidebar so the lawn can use the full remaining height. The orthographic camera fits the lawn and units without stretching the board. Portrait keeps the whole lawn visible, which necessarily leaves some vertical space.
+
+## Audio
+
+Music and sound effects begin after the first user gesture, following mobile browser autoplay restrictions. Separate controls remember preferences locally. Music pauses at victory/defeat and audio is muted when the page is hidden. The simulation emits simple event names without depending on browser audio. The soundtrack and sound effects are synthesized at runtime; no audio downloads or external assets are needed.
 
 ## Tests
 

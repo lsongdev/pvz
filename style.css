@@ -41,3 +41,11 @@ footer > div { display: flex; gap: 5px; flex-shrink: 0; }
   footer button { padding: 5px 7px; font-size: 12px; }
   #status { font-size: 11px; }
 }
+
+.hud, .audio-controls { display: flex; align-items: center; gap: 5px; }
+.hud { flex-wrap: wrap; }
+.audio-controls button { width: 36px; height: 36px; padding: 0; font-size: 15px; }
+.audio-controls button[aria-pressed=false] { opacity: .55; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .audio-controls button { width: 29px; height: 29px; font-size: 12px; }
+}

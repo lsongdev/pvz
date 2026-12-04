@@ -19,3 +19,10 @@ test('sunflower generates sun and pea damages enemies',()=>{
  for(let i=0;i<60*10;i++)update(g,1/60);
  assert.ok(g.sun>=50);assert.ok(!g.zombies.some(z=>z.row===0&&z.type==='basic'&&z.hp===100));
 });
+
+test('simulation emits audio-independent game events',()=>{
+ const g=createGame(), events=[];
+ plant(g,'pea',0,4); start(g);
+ for(let i=0;i<60*10;i++)update(g,1/60,e=>events.push(e));
+ for(const name of ['spawn','sun','shoot','hit'])assert.ok(events.includes(name),name);
+});
