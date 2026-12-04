@@ -28,7 +28,7 @@ test('lawn renders and planting works',async({page},info)=>{
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
- for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js']){
+ for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js']){
    expect(localAssets.get(path),path).toBe(version);
  }
  for(const value of localAssets.values())expect(value).toBe(version);
@@ -64,8 +64,19 @@ test('lawn renders and planting works',async({page},info)=>{
      board.width>=innerWidth*(landscape?.68:.90) &&
      board.height>=innerHeight*(landscape?.90:.60);
  })).toBe(true);
+ await expect(page.getByRole('button',{name:/Peashooter/})).toBeDisabled();
+ await page.getByRole('button',{name:/Shovel/}).click();
+ await canvas.click({position:{x:box.width/2,y:box.height/2}});
+ await expect(page.getByRole('status')).toHaveText('Plant removed.');
+ await page.getByRole('button',{name:/Sunflower/}).click();
+ await canvas.click({position:{x:box.width/2,y:box.height/2}});
+ await expect(page.locator('#sun')).toHaveText('☀ 0');
  await page.getByRole('button',{name:'Start wave'}).click();
- await expect(page.getByRole('status')).toContainText('Wave 1 / 10');
+ const sunToken=page.getByRole('button',{name:'Collect 25 sun'}).first();
+ await expect(sunToken).toBeVisible({timeout:15000});
+ await sunToken.click();
+ await expect(page.locator('#sun')).toHaveText('☀ 25');
+ await expect(page.locator('#wave')).toHaveText('Wave 1 / 3',{timeout:20000});
  await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');

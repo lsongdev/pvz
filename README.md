@@ -26,10 +26,15 @@ Commit the updated references along with the frontend changes. This is a mainten
 - `src/scene.js`: orthographic camera, lawn, picking and rendering.
 - `src/models.js`: procedural low-poly models.
 - `src/ui.js`: HTML controls.
+- `src/levels.js`: data-driven wave schedules.
 - `src/audio.js`: original procedural soundtrack and effects using Web Audio API.
 - `src/main.js`: connects the pieces and runs the simulation.
 
 First milestone: one 5×9 lawn, three plants, three zombies, sun economy, waves, combat and win/loss.
+
+## Gameplay
+
+Collect falling and sunflower-generated sun by clicking or tapping it before it disappears. Plant cards recharge individually after planting; the initial preparation phase is frozen until Start wave. Shovel removes a plant without refund. Each lane has one automatic mower; a later breach in that lane ends the game. The daytime lawn contains three configured waves, a final-wave warning and a victory/defeat overlay. Initial balance and timings are provisional.
 
 ## Layout
 

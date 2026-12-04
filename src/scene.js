@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261204.1';
-import { plantModel,zombieModel,shotModel,disposeModel } from './models.js?v=20261204.1';
-export function createScene(container,onTile) {
+import { ROWS,COLS } from './game.js?v=20261204.2';
+import { plantModel,zombieModel,shotModel,mowerModel,disposeModel } from './models.js?v=20261204.2';
+export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
   const camera=new T.OrthographicCamera(-6,6,4,-4,.1,60);
@@ -10,6 +10,32 @@ export function createScene(container,onTile) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
   container.append(renderer.domElement);
+  const sunLayer=document.createElement('div');sunLayer.className='sun-layer';
+  container.append(sunLayer);
+  const sunButtons=new Map();
+  const projected=new T.Vector3();
+  function renderSuns(game){
+    const active=new Set();
+    if(game.phase==='running')for(const s of game.suns){
+      active.add(s.id);
+      let button=sunButtons.get(s.id);
+      if(!button){
+        button=document.createElement('button');button.type='button';button.className='sun-token';
+        button.setAttribute('aria-label','Collect '+s.value+' sun');
+        button.textContent='☀';
+        button.addEventListener('click',()=>onSun(s.id));
+        sunLayer.append(button);sunButtons.set(s.id,button);
+      }
+      const elapsed=game.time-s.born;
+      const t=Math.min(1,elapsed/s.fall);
+      const height=s.source==='sky'?.18+2.2*(1-t):.25+Math.sin(Math.PI*t)*.65;
+      projected.set(s.x-4,height,s.row-2).project(camera);
+      button.style.left=((projected.x+1)*50)+'%';
+      button.style.top=((1-projected.y)*50)+'%';
+      button.style.opacity=String(Math.min(1,Math.max(.25,(s.expires-game.time)/2)));
+    }
+    for(const [id,b] of sunButtons)if(!active.has(id)){b.remove();sunButtons.delete(id);}
+  }
   scene.add(new T.HemisphereLight(0xfff4d9,0x567448,2.3));
   const sun=new T.DirectionalLight(0xfff0ca,2.2);
   sun.position.set(-5,10,5);sun.castShadow=true;
@@ -28,7 +54,7 @@ export function createScene(container,onTile) {
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
     // Fit the lawn and the tallest units without distorting the board.
-    const aspect=w/h, halfWidth=Math.max(5.25,2.55*aspect),halfHeight=halfWidth/aspect;
+    const aspect=w/h, halfWidth=Math.max(5.5,2.65*aspect),halfHeight=halfWidth/aspect;
     Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);
   }
@@ -42,7 +68,7 @@ export function createScene(container,onTile) {
   const models=new Map();
   function render(game){
     const active=new Set();
-    for(const [items,make] of [[game.plants,plantModel],[game.zombies,zombieModel],[game.shots,shotModel]]){
+    for(const [items,make] of [[game.plants,plantModel],[game.zombies,zombieModel],[game.shots,shotModel],[game.mowers.filter(m=>m.state!=='spent'),mowerModel]]){
       for(const e of items){
         active.add(e.id);let m=models.get(e.id);
         if(!m){m=make(e.type);models.set(e.id,m);scene.add(m);}
@@ -55,8 +81,8 @@ export function createScene(container,onTile) {
       }
     }
     for(const [id,m] of models)if(!active.has(id)){scene.remove(m);disposeModel(m);models.delete(id);}
-    renderer.render(scene,camera);
+    renderer.render(scene,camera);renderSuns(game);
   }
-  function clear(){for(const m of models.values()){scene.remove(m);disposeModel(m);}models.clear();}
+  function clear(){for(const m of models.values()){scene.remove(m);disposeModel(m);}models.clear();for(const b of sunButtons.values())b.remove();sunButtons.clear();}
   return {render,clear};
 }

@@ -1,29 +1,63 @@
-import { plants } from './plants.js?v=20261204.1';
+import { plants } from './plants.js?v=20261204.2';
+import { remainingCooldown } from './game.js?v=20261204.2';
 export function createUI({onStart,onReset}){
-  let selected='pea';
+  let selected='pea',notice='',noticeUntil=0;
   const cards=document.querySelector('#cards');
   const buttons=Object.entries(plants).map(([type,spec])=>{
-    const b=document.createElement('button');
-    b.className='plant';b.dataset.plant=type;
-    b.textContent=spec.icon+' '+spec.name;
-    const cost=document.createElement('span');cost.textContent='☀ '+spec.cost;b.append(cost);
+    const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;
+    const name=document.createElement('strong');name.textContent=spec.icon+' '+spec.name;
+    const cost=document.createElement('span');cost.textContent='☀ '+spec.cost;
+    const timer=document.createElement('span');timer.className='cooldown-label';
+    b.append(name,cost,timer);
     b.addEventListener('click',()=>{selected=type;select();});
     cards.append(b);return b;
   });
-  function select(){buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plant===selected)));}
+  const shovel=document.querySelector('#shovel');
+  shovel.addEventListener('click',()=>{selected=selected==='shovel'?'pea':'shovel';select();});
+  function select(){
+    buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plant===selected)));
+    shovel.setAttribute('aria-pressed',String(selected==='shovel'));
+  }
   select();
-  const sun=document.querySelector('#sun'),status=document.querySelector('#status'),start=document.querySelector('#start');
-  start.addEventListener('click',onStart);document.querySelector('#reset').addEventListener('click',onReset);
-  let notice='';
+  const sun=document.querySelector('#sun'),status=document.querySelector('#status'),
+    start=document.querySelector('#start'),wave=document.querySelector('#wave'),
+    progress=document.querySelector('#progress'),result=document.querySelector('#result'),
+    resultTitle=document.querySelector('#result-title'),resultText=document.querySelector('#result-text');
+  start.addEventListener('click',onStart);
+  document.querySelector('#reset').addEventListener('click',onReset);
+  document.querySelector('#play-again').addEventListener('click',onReset);
+  function setText(el,text){if(el.textContent!==text)el.textContent=text;}
   return {
     get selected(){return selected;},
-    message(text){notice=text;},
+    message(text,time=0){notice=text;noticeUntil=time+2.5;},
+    reset(){selected='pea';notice='';noticeUntil=0;select();},
     update(g){
-      const amount='☀ '+g.sun;if(sun.textContent!==amount)sun.textContent=amount;
-      start.disabled=g.phase!=='ready';
-      const text=g.phase==='won'?'Victory!':g.phase==='lost'?'The lawn has fallen.':
-        notice|| (g.phase==='ready'?'Choose a plant and a lawn tile.':'Wave '+g.spawn+' / 10 · '+g.zombies.length+' zombies');
-      if(status.textContent!==text)status.textContent=text;
+      const ended=g.phase==='won'||g.phase==='lost';
+      setText(sun,'☀ '+g.sun);start.disabled=g.phase!=='ready';shovel.disabled=ended;
+      for(const b of buttons){
+        const type=b.dataset.plant,spec=plants[type],left=remainingCooldown(g,type);
+        b.disabled=ended||left>0||g.sun<spec.cost;
+        b.style.setProperty('--cooldown',Math.min(100,left/spec.cooldown*100).toFixed(1)+'%');
+        setText(b.querySelector('.cooldown-label'),left>0?Math.ceil(left)+'s':'');
+      }
+      const next=g.level.waves[g.wave],until=next?Math.max(0,next.at-g.time):Infinity;
+      const warning=g.phase==='running' && g.wave>0 && until<=5;
+      const final=g.wave===g.level.waves.length;
+      setText(wave,g.phase==='ready'?'Prepare your lawn':
+        warning?(g.wave===g.level.waves.length-1?'Final wave incoming!':'Big wave incoming!'):
+        g.wave===0?'First wave in '+Math.ceil(until)+'s':
+        (final?'Final wave':'Wave '+g.wave+' / '+g.level.waves.length));
+      wave.classList.toggle('warning',warning);
+      progress.max=g.schedule.length;progress.value=g.spawn;
+      const text=ended?(g.phase==='won'?'Victory!':'The lawn has fallen.'):
+        notice&&g.time<noticeUntil?notice:
+        g.phase==='ready'?'Choose plants, then start.':g.zombies.length+' zombies · '+g.suns.length+' sun to collect';
+      setText(status,text);
+      result.hidden=!ended;
+      if(ended){
+        setText(resultTitle,g.phase==='won'?'Victory!':'The lawn has fallen.');
+        setText(resultText,g.spawn+' / '+g.schedule.length+' zombies arrived · '+g.mowers.filter(m=>m.state==='ready').length+' mowers saved');
+      }
     }
   };
 }

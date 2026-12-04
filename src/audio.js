@@ -19,6 +19,9 @@ const effects = {
   spawn: [[43, .22, .09, 'triangle'], [46, .22, .055, 'sine', .14]],
   zombieDown: [[57, .10, .08, 'triangle'], [45, .16, .08, 'sine', .07]],
   plantDown: [[55, .12, .09, 'triangle', 0, 38]],
+  shovel: [[48,.12,.08,'triangle',0,35]],
+  mower: [[36,.36,.13,'sawtooth',0,48]],
+  wave: [[55,.16,.09,'triangle'],[67,.22,.11,'triangle',.13]],
   start: [[60, .12, .09, 'triangle'], [67, .18, .09, 'triangle', .12]],
   won: [60, 64, 67, 72].map((n, i) => [n, .32, .12, 'triangle', i * .14]),
   lost: [60, 57, 53, 48].map((n, i) => [n, .32, .11, 'triangle', i * .16])

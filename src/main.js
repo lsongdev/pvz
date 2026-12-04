@@ -1,7 +1,7 @@
-import { createGame,plant,start,update } from './game.js?v=20261204.1';
-import { createScene } from './scene.js?v=20261204.1';
-import { createUI } from './ui.js?v=20261204.1';
-import { createAudio } from './audio.js?v=20261204.1';
+import { createGame,plant,start,update,removePlant,collectSun } from './game.js?v=20261204.2';
+import { createScene } from './scene.js?v=20261204.2';
+import { createUI } from './ui.js?v=20261204.2';
+import { createAudio } from './audio.js?v=20261204.2';
 
 let game=createGame();
 const audio=createAudio();
@@ -17,13 +17,16 @@ for(const [id,key,toggle] of [['music','musicEnabled','toggleMusic'],['effects',
 }
 const ui=createUI({
   onStart(){start(game);ui.message('');audio.play('start');},
-  onReset(){game=createGame();scene.clear();ui.message('');audio.play('select');}
+  onReset(){game=createGame();scene.clear();ui.reset();audio.play('select');}
 });
 document.querySelector('#cards').addEventListener('click',()=>audio.play('select'));
 const scene=createScene(document.querySelector('#board'),({row,col})=>{
-  const placed=plant(game,ui.selected,row,col);
-  audio.play(placed?'plant':'invalid');
-  ui.message(placed?'Plant placed.':'Cannot plant here.');
+    const digging=ui.selected==='shovel';
+  const placed=digging?removePlant(game,row,col):plant(game,ui.selected,row,col);
+  audio.play(placed?(digging?'shovel':'plant'):'invalid');
+  ui.message(placed?(digging?'Plant removed.':'Plant placed.'):(digging?'No plant here.':'Cannot plant here.'),game.time);
+},id=>{
+  if(collectSun(game,id)){audio.play('sun');ui.message('Sun collected!',game.time);}
 });
 let previous=performance.now(),accumulator=0;
 function frame(now){

@@ -1,73 +1,106 @@
-import { plants } from './plants.js?v=20261204.1';
-import { zombies } from './zombies.js?v=20261204.1';
+import { plants } from './plants.js?v=20261204.2';
+import { zombies } from './zombies.js?v=20261204.2';
+import { lawn, schedule } from './levels.js?v=20261204.2';
 
 export const ROWS = 5, COLS = 9;
-export function createGame() {
-  return { sun: 150, plants: [], zombies: [], shots: [], phase: 'ready',
-    time: 0, spawn: 0, nextId: 1, nextSun: 5 };
+const playable = g => g.phase === 'ready' || g.phase === 'running';
+const validTile = (row,col) => Number.isInteger(row) && Number.isInteger(col) &&
+  row >= 0 && row < ROWS && col >= 0 && col < COLS;
+export function createGame(level=lawn) {
+  return { level, schedule:schedule(level), wave:0, sun:150, plants:[], zombies:[], shots:[],
+    suns:[], mowers:Array.from({length:ROWS},(_,row)=>({id:row+1,row,x:-.85,state:'ready'})),
+    cooldowns:{}, phase:'ready', time:0, spawn:0, nextId:ROWS+1, nextSun:3, skyCount:0 };
 }
-export function plant(game, type, row, col) {
-  const spec = plants[type];
-  if (!Object.hasOwn(plants,type) || !['ready','running'].includes(game.phase) ||
-      !Number.isInteger(row) || !Number.isInteger(col) ||
-      row < 0 || row >= ROWS || col < 0 || col >= COLS ||
-      game.sun < spec.cost || game.plants.some(p => p.row === row && p.col === col)) return false;
-  game.sun -= spec.cost;
-  game.plants.push({ id: game.nextId++, type, row, col, hp: spec.hp, timer: 0 });
+export function remainingCooldown(g,type) {
+  return Math.max(0,(g.cooldowns[type] ?? 0)-g.time);
+}
+export function plant(g,type,row,col) {
+  if (!Object.hasOwn(plants,type) || !playable(g) || !validTile(row,col)) return false;
+  const spec=plants[type];
+  if (g.sun<spec.cost || remainingCooldown(g,type)>0 ||
+      g.plants.some(p=>p.row===row && p.col===col)) return false;
+  g.sun-=spec.cost;
+  g.cooldowns[type]=g.time+spec.cooldown;
+  g.plants.push({id:g.nextId++,type,row,col,hp:spec.hp,timer:0});
   return true;
 }
-export function start(game) {
-  if (game.phase === 'ready') game.phase = 'running';
+export function removePlant(g,row,col) {
+  if (!playable(g) || !validTile(row,col)) return false;
+  const i=g.plants.findIndex(p=>p.row===row && p.col===col);
+  if(i<0)return false;
+  g.plants.splice(i,1);
+  return true;
 }
-export function update(game, dt, emit = () => {}) {
-  if (game.phase !== 'running') return;
-  game.time += dt;
-  while (game.time >= game.nextSun) { game.sun += 25; game.nextSun += 5; emit('sun'); }
-  while (game.spawn < 10 && game.time >= 1 + game.spawn * 5) {
-    const n = game.spawn++;
-    const type = n >= 7 ? 'bucket' : n >= 4 ? 'cone' : 'basic';
-    game.zombies.push({ id: game.nextId++, type, row: n * 3 % ROWS,
-      x: COLS - .15, hp: zombies[type].hp });
+function dropSun(g,x,row,source,value=25) {
+  const fall=source==='sky'?1.5:.45;
+  g.suns.push({id:g.nextId++,x,row,source,value,born:g.time,fall,expires:g.time+fall+10});
+}
+export function collectSun(g,id) {
+  if(g.phase!=='running')return false;
+  const i=g.suns.findIndex(s=>s.id===id && s.expires>g.time);
+  if(i<0)return false;
+  g.sun+=g.suns[i].value;g.suns.splice(i,1);
+  return true;
+}
+export function start(g) {
+  if(g.phase==='ready')g.phase='running';
+}
+export function update(g,dt,emit=()=>{}) {
+  if(g.phase!=='running')return;
+  g.time+=dt;
+  g.suns=g.suns.filter(s=>s.expires>g.time);
+  while(g.time>=g.nextSun){
+    const n=g.skyCount++;
+    dropSun(g,1+(n*3+5)%7,(n*2+1)%ROWS,'sky');
+    g.nextSun+=5;
+  }
+  while(g.spawn<g.schedule.length && g.time>=g.schedule[g.spawn].at){
+    const entry=g.schedule[g.spawn++];
+    if(entry.wave!==g.wave){g.wave=entry.wave;emit('wave');}
+    g.zombies.push({id:g.nextId++,type:entry.type,row:entry.row,x:COLS-.15,hp:zombies[entry.type].hp});
     emit('spawn');
   }
-  for (const p of game.plants) {
-    const spec = plants[p.type];
-    p.timer += dt;
-    if (spec.sun && p.timer >= spec.interval) {
-      game.sun += spec.sun; p.timer -= spec.interval; emit('sun');
+  for(const p of g.plants){
+    const spec=plants[p.type];p.timer+=dt;
+    if(spec.sun && p.timer>=spec.interval){
+      p.timer-=spec.interval;dropSun(g,Math.min(COLS-.5,p.col+.45),p.row,'plant',spec.sun);
     }
-    if (spec.damage && p.timer >= spec.interval &&
-        game.zombies.some(z => z.row === p.row && z.x > p.col && z.hp > 0)) {
-      p.timer = 0;
-      game.shots.push({ id: game.nextId++, row:p.row, x:p.col+.35, damage:spec.damage });
-      emit('shoot');
+    if(spec.damage && p.timer>=spec.interval &&
+        g.zombies.some(z=>z.row===p.row && z.x>p.col && z.hp>0)){
+      p.timer=0;g.shots.push({id:g.nextId++,row:p.row,x:p.col+.35,damage:spec.damage});emit('shoot');
     }
   }
-  for (const shot of game.shots) {
-    const next = shot.x + 4 * dt;
-    const target = game.zombies.filter(z => z.hp > 0 && z.row === shot.row &&
-      z.x >= shot.x-.18 && z.x <= next+.18).sort((a,b)=>a.x-b.x)[0];
-    if (target) {
-      target.hp -= shot.damage; shot.dead = true;
-      emit(target.hp <= 0 ? 'zombieDown' : 'hit');
-    }
-    shot.x = next;
+  for(const shot of g.shots){
+    const next=shot.x+4*dt;
+    const target=g.zombies.filter(z=>z.hp>0 && z.row===shot.row &&
+      z.x>=shot.x-.18 && z.x<=next+.18).sort((a,b)=>a.x-b.x)[0];
+    if(target){target.hp-=shot.damage;shot.dead=true;emit(target.hp<=0?'zombieDown':'hit');}
+    shot.x=next;
   }
-  game.shots = game.shots.filter(s => !s.dead && s.x < COLS+1);
-  for (const z of game.zombies) {
-    if (z.hp <= 0) continue;
-    const spec = zombies[z.type];
-    const p = game.plants.filter(p => p.hp > 0 && p.row === z.row &&
-      z.x >= p.col && z.x <= p.col+.65).sort((a,b)=>b.col-a.col)[0];
-    if (p) {
-      p.hp -= spec.damage * dt;
-      emit(p.hp <= 0 ? 'plantDown' : 'bite');
-    }
-    else z.x -= spec.speed * dt;
-    if (z.x < -.65) game.phase = 'lost';
+  g.shots=g.shots.filter(s=>!s.dead && s.x<COLS+1);
+  for(const z of g.zombies){
+    if(z.hp<=0)continue;
+    const spec=zombies[z.type];
+    const p=g.plants.filter(p=>p.hp>0 && p.row===z.row && z.x>=p.col && z.x<=p.col+.65)
+      .sort((a,b)=>b.col-a.col)[0];
+    if(p){p.hp-=spec.damage*dt;emit(p.hp<=0?'plantDown':'bite');}
+    else z.x-=spec.speed*dt;
+    const mower=g.mowers[z.row];
+    if(z.x<=-.45 && mower.state==='ready'){mower.state='running';emit('mower');}
   }
-  game.plants = game.plants.filter(p=>p.hp>0);
-  game.zombies = game.zombies.filter(z=>z.hp>0);
-  if (game.phase === 'running' && game.spawn === 10 && !game.zombies.length) game.phase = 'won';
-  if (game.phase !== 'running') emit(game.phase);
+  for(const m of g.mowers){
+    if(m.state!=='running')continue;
+    const previous=m.x;m.x+=4.5*dt;
+    for(const z of g.zombies){
+      if(z.hp>0 && z.row===m.row && z.x>=previous-.45 && z.x<=m.x+.55){
+        z.hp=0;emit('zombieDown');
+      }
+    }
+    if(m.x>COLS+.5)m.state='spent';
+  }
+  if(g.zombies.some(z=>z.hp>0 && z.x<-.85))g.phase='lost';
+  g.plants=g.plants.filter(p=>p.hp>0);
+  g.zombies=g.zombies.filter(z=>z.hp>0);
+  if(g.phase==='running' && g.spawn===g.schedule.length && !g.zombies.length)g.phase='won';
+  if(g.phase!=='running')emit(g.phase);
 }

@@ -47,3 +47,15 @@ export function zombieModel(type) {
 }
 export function shotModel(){return ball(.075,0xa5de52,0,0,0);}
 export function disposeModel(model){model.traverse(obj=>{if(obj.isMesh)obj.geometry.dispose();});}
+
+export function mowerModel(){
+  const g=new T.Group();
+  g.add(box(.56,.16,.50,0xc84136,0,.19,0),box(.23,.18,.27,0x555d52,-.04,.34,0));
+  for(const x of [-.20,.20])for(const z of [-.25,.25]){
+    const wheel=mesh(new T.CylinderGeometry(.13,.13,.08,8),0x272d27,x,.13,z);
+    wheel.rotation.x=Math.PI/2;g.add(wheel);
+  }
+  const handle=box(.055,.48,.055,0x777e70,-.31,.38,0);
+  handle.rotation.z=-.42;g.add(handle,box(.07,.06,.36,0x39463d,-.40,.58,0));
+  return g;
+}
