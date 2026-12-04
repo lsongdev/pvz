@@ -52,6 +52,15 @@ test('lawn renders and planting works',async({page},info)=>{
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.locator('#sun')).toHaveText('☀ 50');
  await expect(page.getByRole('status')).toHaveText('Plant placed.');
+ // Status messages must not resize the canvas or move its origin.
+ const stableBox=async()=>{
+   const current=await canvas.boundingBox();
+   for(const key of ['x','y','width','height'])expect(Math.abs(current[key]-box[key]),key).toBeLessThan(1);
+ };
+ await stableBox();
+ await canvas.click({position:{x:box.width/2,y:box.height/2}});
+ await expect(page.getByRole('status')).toHaveText('Cannot plant here.');
+ await stableBox();
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const planted=await canvas.screenshot({path:info.outputPath('planted.png')});
  expect(planted.equals(lawn)).toBe(false);
@@ -68,6 +77,7 @@ test('lawn renders and planting works',async({page},info)=>{
  await page.getByRole('button',{name:/Shovel/}).click();
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.getByRole('status')).toHaveText('Plant removed.');
+ await stableBox();
  await page.getByRole('button',{name:/Sunflower/}).click();
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.locator('#sun')).toHaveText('☀ 0');
@@ -77,11 +87,13 @@ test('lawn renders and planting works',async({page},info)=>{
  await sunToken.click();
  await expect(page.locator('#sun')).toHaveText('☀ 25');
  await expect(page.locator('#wave')).toHaveText('Wave 1 / 3',{timeout:20000});
+ await expect(page.getByRole('status')).toContainText('zombies');
+ await stableBox();
  await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});
  // Exercise model poses and damage states independently of the live game clock.
  const modelChecks=await page.evaluate(async version=>{
    const {plantModel,zombieModel,animatePlant,animateZombie,disposeModel}=await import('/src/models.js?v='+version);
-   const pea=plantModel('pea'),nut=plantModel('nut'),zombie=zombieModel('cone');
+   const pea=plantModel('pea'),nut=plantModel('nut'),flower=plantModel('sunflower'),zombie=zombieModel('cone');
    pea.userData.createdAt=0;nut.userData.createdAt=0;
    animatePlant(pea,{id:1,firedAt:2},2,2);
    animatePlant(nut,{id:2,hp:100},2,2);
@@ -93,11 +105,13 @@ test('lawn renders and planting works',async({page},info)=>{
    const cloud=scene.children[0],visible=cloud.geometry.drawRange.count===9 && cloud.material.size===10;
    effects.update(1);const expired=cloud.geometry.drawRange.count===0;
    cloud.geometry.dispose();cloud.material.dispose();
-   const checks=[visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+   const direction=model=>model.getObjectByName('face').getWorldDirection(new T.Vector3());
+   const facing=[pea,nut,flower].every(model=>direction(model).x>.8)&&direction(zombie).x<-.8;
+   const checks=[facing,visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
      zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
-   [pea,nut,zombie].forEach(disposeModel);return checks;
+   [pea,nut,flower,zombie].forEach(disposeModel);return checks;
  },version);
- expect(modelChecks).toEqual([true,true,true,true,true,true]);
+ expect(modelChecks).toEqual([true,true,true,true,true,true,true]);
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
  const music=page.getByRole('button',{name:'Music',exact:true});
