@@ -1,6 +1,6 @@
-import { plants } from './plants.js?v=20261204.2';
-import { zombies } from './zombies.js?v=20261204.2';
-import { lawn, schedule } from './levels.js?v=20261204.2';
+import { plants } from './plants.js?v=20261204.3';
+import { zombies } from './zombies.js?v=20261204.3';
+import { lawn, schedule } from './levels.js?v=20261204.3';
 
 export const ROWS = 5, COLS = 9;
 const playable = g => g.phase === 'ready' || g.phase === 'running';
@@ -63,18 +63,18 @@ export function update(g,dt,emit=()=>{}) {
   for(const p of g.plants){
     const spec=plants[p.type];p.timer+=dt;
     if(spec.sun && p.timer>=spec.interval){
-      p.timer-=spec.interval;dropSun(g,Math.min(COLS-.5,p.col+.45),p.row,'plant',spec.sun);
+      p.timer-=spec.interval;p.producedAt=g.time;dropSun(g,Math.min(COLS-.5,p.col+.45),p.row,'plant',spec.sun);
     }
     if(spec.damage && p.timer>=spec.interval &&
         g.zombies.some(z=>z.row===p.row && z.x>p.col && z.hp>0)){
-      p.timer=0;g.shots.push({id:g.nextId++,row:p.row,x:p.col+.35,damage:spec.damage});emit('shoot');
+      p.timer=0;p.firedAt=g.time;g.shots.push({id:g.nextId++,row:p.row,x:p.col+.35,damage:spec.damage});emit('shoot',{x:p.col+.35,row:p.row});
     }
   }
   for(const shot of g.shots){
     const next=shot.x+4*dt;
     const target=g.zombies.filter(z=>z.hp>0 && z.row===shot.row &&
       z.x>=shot.x-.18 && z.x<=next+.18).sort((a,b)=>a.x-b.x)[0];
-    if(target){target.hp-=shot.damage;shot.dead=true;emit(target.hp<=0?'zombieDown':'hit');}
+    if(target){target.hp-=shot.damage;target.hitAt=g.time;shot.dead=true;emit(target.hp<=0?'zombieDown':'hit',{x:target.x,row:target.row});}
     shot.x=next;
   }
   g.shots=g.shots.filter(s=>!s.dead && s.x<COLS+1);
@@ -83,17 +83,18 @@ export function update(g,dt,emit=()=>{}) {
     const spec=zombies[z.type];
     const p=g.plants.filter(p=>p.hp>0 && p.row===z.row && z.x>=p.col && z.x<=p.col+.65)
       .sort((a,b)=>b.col-a.col)[0];
-    if(p){p.hp-=spec.damage*dt;emit(p.hp<=0?'plantDown':'bite');}
+    z.attacking=Boolean(p);
+    if(p){p.hp-=spec.damage*dt;p.damagedAt=g.time;emit(p.hp<=0?'plantDown':'bite',{x:p.col,row:p.row});}
     else z.x-=spec.speed*dt;
     const mower=g.mowers[z.row];
-    if(z.x<=-.45 && mower.state==='ready'){mower.state='running';emit('mower');}
+    if(z.x<=-.45 && mower.state==='ready'){mower.state='running';emit('mower',{x:mower.x,row:mower.row});}
   }
   for(const m of g.mowers){
     if(m.state!=='running')continue;
     const previous=m.x;m.x+=4.5*dt;
     for(const z of g.zombies){
       if(z.hp>0 && z.row===m.row && z.x>=previous-.45 && z.x<=m.x+.55){
-        z.hp=0;emit('zombieDown');
+        z.hp=0;emit('zombieDown',{x:z.x,row:z.row});
       }
     }
     if(m.x>COLS+.5)m.state='spent';

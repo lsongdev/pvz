@@ -28,7 +28,7 @@ test('lawn renders and planting works',async({page},info)=>{
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
- for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js']){
+ for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js']){
    expect(localAssets.get(path),path).toBe(version);
  }
  for(const value of localAssets.values())expect(value).toBe(version);
@@ -78,6 +78,19 @@ test('lawn renders and planting works',async({page},info)=>{
  await expect(page.locator('#sun')).toHaveText('☀ 25');
  await expect(page.locator('#wave')).toHaveText('Wave 1 / 3',{timeout:20000});
  await page.screenshot({path:info.outputPath('wave.png'),fullPage:true});
+ // Exercise model poses and damage states independently of the live game clock.
+ const modelChecks=await page.evaluate(async version=>{
+   const {plantModel,zombieModel,animatePlant,animateZombie,disposeModel}=await import('/src/models.js?v='+version);
+   const pea=plantModel('pea'),nut=plantModel('nut'),zombie=zombieModel('cone');
+   pea.userData.createdAt=0;nut.userData.createdAt=0;
+   animatePlant(pea,{id:1,firedAt:2},2,2);
+   animatePlant(nut,{id:2,hp:100},2,2);
+   animateZombie(zombie,{id:3,attacking:true,hitAt:2},2,2);
+   const checks=[pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+     zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
+   [pea,nut,zombie].forEach(disposeModel);return checks;
+ },version);
+ expect(modelChecks).toEqual([true,true,true,true]);
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
  const music=page.getByRole('button',{name:'Music',exact:true});

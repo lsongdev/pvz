@@ -36,3 +36,16 @@ test('scheduled waves, combat events and victory',()=>{
  assert.equal(g.spawn,2);assert.equal(g.wave,2);assert.equal(g.phase,'won');
  for(const name of ['wave','spawn','shoot','hit','zombieDown','won'])assert.ok(events.includes(name),name);
 });
+
+test('combat reports visual coordinates and attack state',()=>{
+ const g=createGame();plant(g,'pea',0,4);plant(g,'nut',0,5);start(g);
+ g.zombies.push({id:900,type:'basic',row:0,x:5.5,hp:100});
+ const events=[];advance(g,1.5,(name,event)=>events.push({name,event}));
+ assert.equal(g.zombies[0].attacking,true);
+ assert.ok(g.plants.find(p=>p.type==='nut').damagedAt>0);
+ assert.ok(g.plants.find(p=>p.type==='pea').firedAt>0);
+ for(const name of ['shoot','hit','bite']){
+   const e=events.find(e=>e.name===name)?.event;
+   assert.ok(Number.isFinite(e?.x)&&e.row===0,name);
+ }
+});

@@ -1,6 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261204.2';
-import { plantModel,zombieModel,shotModel,mowerModel,disposeModel } from './models.js?v=20261204.2';
+import { ROWS,COLS } from './game.js?v=20261204.3';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.3';
+import { createEffects } from './effects.js?v=20261204.3';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -50,7 +51,8 @@ export function createScene(container,onTile,onSun) {
     tile.userData={row,col};scene.add(tile);tiles.push(tile);
   }
   const ground=new T.Mesh(new T.BoxGeometry(10,.28,6),new T.MeshStandardMaterial({color:0x47683b}));
-  ground.position.y=-.30;ground.receiveShadow=true;scene.add(ground);
+  ground.position.y=-.30;ground.receiveShadow=true;scene.add(ground,gardenModel());
+  const effects=createEffects(scene);
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
     // Fit the lawn and the tallest units without distorting the board.
@@ -65,24 +67,50 @@ export function createScene(container,onTile,onSun) {
     ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
     const hit=ray.intersectObjects(tiles)[0];if(hit)onTile(hit.object.userData);
   });
-  const models=new Map();
-  function render(game){
+  const models=new Map(),dying=[];
+  let clock=0;
+  function render(game,dt=1/60){
+    clock+=Math.min(.1,Math.max(0,dt));
     const active=new Set();
-    for(const [items,make] of [[game.plants,plantModel],[game.zombies,zombieModel],[game.shots,shotModel],[game.mowers.filter(m=>m.state!=='spent'),mowerModel]]){
+    const groups=[
+      [game.plants,plantModel,'plant'],[game.zombies,zombieModel,'zombie'],
+      [game.shots,shotModel,'shot'],[game.mowers.filter(m=>m.state!=='spent'),mowerModel,'mower']
+    ];
+    for(const [items,make,kind] of groups){
       for(const e of items){
         active.add(e.id);let m=models.get(e.id);
-        if(!m){m=make(e.type);models.set(e.id,m);scene.add(m);}
-        m.position.set((e.col??e.x)-4,items===game.shots?.65:0,e.row-2);
-        if(items===game.plants)m.rotation.z=Math.sin(game.time*2+e.id)*.045;
-        if(items===game.zombies){
-          m.position.y=Math.abs(Math.sin(game.time*5+e.id))*.035;
-          m.userData.legs.children.forEach((leg,i)=>{leg.rotation.z=Math.sin(game.time*5+i*Math.PI)*.24;});
+        if(!m){
+          m=make(e.type);m.userData.kind=kind;m.userData.createdAt=clock;
+          models.set(e.id,m);scene.add(m);
+        }
+        m.position.set((e.col??e.x)-4,kind==='shot'?.65:0,e.row-2);
+        if(kind==='plant')animatePlant(m,e,clock,game.time);
+        if(kind==='zombie')animateZombie(m,e,clock,game.time);
+        if(kind==='mower'&&e.state==='running'){
+          m.userData.wheels.forEach(w=>w.rotation.z=-clock*25);
+          m.position.y=Math.abs(Math.sin(clock*30))*.025;
         }
       }
     }
-    for(const [id,m] of models)if(!active.has(id)){scene.remove(m);disposeModel(m);models.delete(id);}
+    for(const [id,m] of models)if(!active.has(id)){
+      models.delete(id);
+      if(m.userData.kind==='zombie'||m.userData.kind==='plant'){
+        dying.push({m,at:clock,scale:m.scale.x,z:m.rotation.z});
+      }else{scene.remove(m);disposeModel(m);}
+    }
+    for(let i=dying.length-1;i>=0;i--){
+      const {m,at,scale,z}=dying[i],t=Math.min(1,(clock-at)/.48);
+      m.scale.setScalar(Math.max(.01,scale*(1-t*t)));
+      m.rotation.z=z+(m.userData.kind==='zombie'?-.95:.35)*t;
+      if(t>=1){scene.remove(m);disposeModel(m);dying.splice(i,1);}
+    }
+    effects.update(dt);
     renderer.render(scene,camera);renderSuns(game);
   }
-  function clear(){for(const m of models.values()){scene.remove(m);disposeModel(m);}models.clear();for(const b of sunButtons.values())b.remove();sunButtons.clear();}
-  return {render,clear};
+  function clear(){
+    for(const m of [...models.values(),...dying.map(d=>d.m)]){scene.remove(m);disposeModel(m);}
+    models.clear();dying.length=0;effects.clear();clock=0;
+    for(const b of sunButtons.values())b.remove();sunButtons.clear();
+  }
+  return {render,clear,effect:effects.burst};
 }

@@ -70,3 +70,7 @@ footer > div { display: flex; gap: 5px; flex-shrink: 0; }
   #wave-hud { top:5px; right:7px; }
   .plant .cooldown-label { top:3px; }
 }
+
+.sun-token { animation:sun-glow 1.15s ease-in-out infinite alternate; }
+@keyframes sun-glow { from { box-shadow:0 0 7px #ffd25188; } to { box-shadow:0 0 17px #ffe58ccc; } }
+@media (prefers-reduced-motion:reduce) { .sun-token { animation:none; } }
