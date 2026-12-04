@@ -43,7 +43,7 @@ Plants have growth, idle and attack/production poses. Zombies have separate walk
 
 ## Layout
 
-The game fills the dynamic viewport, with safe-area padding. The seed tray, sun balance, audio and game controls share a compact top toolbar in landscape and desktop layouts. In portrait, the seed tray occupies a second toolbar row. The tray scrolls horizontally when more seeds are added; icons and prices stay compact, and the selected plant name is shown in a fixed-height footer. The orthographic camera fits the lawn and units without stretching the board. Portrait keeps the whole lawn visible, which necessarily leaves some vertical space.
+The game fills the dynamic viewport, with safe-area padding. The sun balance and horizontally scrollable seed tray occupy the top toolbar. Game controls, audio toggles, selected plant, status and a four-pixel wave progress bar occupy a compact bottom bar outside the playing field. In portrait the sun and tray occupy separate rows and the status has a dedicated line. Short wide boards use a slightly lower orthographic camera angle to make better use of the available height. The orthographic camera fits the lawn and units without stretching the board. Portrait keeps the whole lawn visible, which necessarily leaves some vertical space.
 
 ## Audio
 

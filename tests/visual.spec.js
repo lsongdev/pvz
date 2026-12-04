@@ -36,10 +36,19 @@ test('lawn renders and planting works',async({page},info)=>{
    const cards=document.querySelector('#cards'),board=document.querySelector('#board');
    const r=cards.getBoundingClientRect(),b=board.getBoundingClientRect();
    const allFit=cards.scrollWidth<=cards.clientWidth+1;
-   return {above:r.bottom<=b.top,allFit,cardHeight:cards.firstElementChild.getBoundingClientRect().height};
+   const footer=document.querySelector('.bottom-bar').getBoundingClientRect();
+   const wave=document.querySelector('#wave-hud').getBoundingClientRect();
+   const progress=document.querySelector('#progress').getBoundingClientRect();
+   const actions=document.querySelector('.bottom-actions').getBoundingClientRect();
+   return {above:r.bottom<=b.top,allFit,cardHeight:cards.firstElementChild.getBoundingClientRect().height,
+     below:footer.top>=b.bottom&&wave.top>=b.bottom&&actions.top>=b.bottom,
+     compact:progress.height<=5, separate:wave.right<=actions.left+1};
  });
  expect(layout.above).toBe(true);
  expect(layout.allFit).toBe(true);
+ expect(layout.below).toBe(true);
+ expect(layout.compact).toBe(true);
+ expect(layout.separate).toBe(true);
  expect(layout.cardHeight).toBeGreaterThanOrEqual(44);
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();

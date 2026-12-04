@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.1';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.1';
-import { createEffects } from './effects.js?v=20261205.1';
+import { ROWS,COLS } from './game.js?v=20261205.2';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.2';
+import { createEffects } from './effects.js?v=20261205.2';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -56,7 +56,12 @@ export function createScene(container,onTile,onSun) {
   function resize(){
     const w=container.clientWidth,h=container.clientHeight;if(!w||!h)return;
     // Fit the lawn and the tallest units without distorting the board.
-    const aspect=w/h, halfWidth=Math.max(5.5,2.65*aspect),halfHeight=halfWidth/aspect;
+    const aspect=w/h;
+    // A lower viewing angle uses short, wide landscape viewports better.
+    const wide=aspect>=2.4;
+    camera.position.set(0,wide?8.2:10,wide?11:9);
+    camera.lookAt(0,wide?.2:0,0);
+    const halfWidth=Math.max(5.5,(wide?2.4:2.65)*aspect),halfHeight=halfWidth/aspect;
     Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);
     effects.resize(h/(2*halfHeight));
