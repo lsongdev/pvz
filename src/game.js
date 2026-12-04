@@ -1,5 +1,5 @@
-import { plants } from './plants.js';
-import { zombies } from './zombies.js';
+import { plants } from './plants.js?v=20261204.1';
+import { zombies } from './zombies.js?v=20261204.1';
 
 export const ROWS = 5, COLS = 9;
 export function createGame() {

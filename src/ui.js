@@ -1,4 +1,4 @@
-import { plants } from './plants.js';
+import { plants } from './plants.js?v=20261204.1';
 export function createUI({onStart,onReset}){
   let selected='pea';
   const cards=document.querySelector('#cards');

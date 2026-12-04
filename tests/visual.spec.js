@@ -3,6 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { PNG } from 'pngjs';
 
 test('lawn renders and planting works',async({page},info)=>{
+ const localAssets=new Map();
+ page.on('request',request=>{
+   const url=new URL(request.url());
+   if(url.origin==='http://127.0.0.1:8000' && /\.(js|css)$/.test(url.pathname)){
+     localAssets.set(url.pathname,url.searchParams.get('v'));
+   }
+ });
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/npm/three@0.180.0/build/**',async route=>{
    const name=new URL(route.request().url()).pathname.split('/').pop();
@@ -19,6 +26,12 @@ test('lawn renders and planting works',async({page},info)=>{
  });
  await page.goto('/');
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
+ const version=localAssets.get('/style.css');
+ expect(version).toBeTruthy();
+ for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js']){
+   expect(localAssets.get(path),path).toBe(version);
+ }
+ for(const value of localAssets.values())expect(value).toBe(version);
  await expect.poll(async()=>canvas.evaluate(el=>el.width>0&&el.height>0)).toBe(true);
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const lawn=await canvas.screenshot({path:info.outputPath('lawn.png')});

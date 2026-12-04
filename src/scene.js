@@ -1,6 +1,6 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js';
-import { plantModel,zombieModel,shotModel,disposeModel } from './models.js';
+import { ROWS,COLS } from './game.js?v=20261204.1';
+import { plantModel,zombieModel,shotModel,disposeModel } from './models.js?v=20261204.1';
 export function createScene(container,onTile) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);

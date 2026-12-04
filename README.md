@@ -7,6 +7,18 @@ A low-poly lane-defense browser game built with Three.js and native ES modules.
 Serve this directory with any static HTTP server (e.g. `python3 -m http.server 8000`).
 No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
 
+## Cache busting
+
+Local CSS, the browser entry point and every internal ES module import share a `?v=` version. Before publishing changed frontend assets, run:
+
+```sh
+npm run version:assets
+# or choose an explicit version
+npm run version:assets -- 20261204.2
+```
+
+Commit the updated references along with the frontend changes. This is a maintenance command, not a build step; the site still runs directly from static files. The Three.js CDN URL already pins its package version and is left unchanged.
+
 ## Architecture
 
 - `src/game.js`: pure simulation and rules; no DOM or Three.js.
