@@ -86,7 +86,11 @@ test('lawn renders and planting works',async({page},info)=>{
    const screen=(x,y,z)=>{const p=new T.Vector3(x,y,z).project(camera);return [(p.x+1)*w/2,(1-p.y)*h/2];};
    const widthAt=z=>Math.abs(screen(1,0,z)[0]-screen(0,0,z)[0]);
    const bounds=[];
-   for(const x of [-5.5,5.25])for(const z of [-2.55,2.55])for(const y of [0,1.5])bounds.push(screen(x,y,z));
+   for(const [xs,ys,zs] of [
+     [[-5.55,5.25],[0],[-2.5,2.5]],
+     [[-5.45,5.25],[0,1.53],[-2.35,2.35]],
+     [[-4.9,4.9],[0,.28],[-2.9,-2.6]]
+   ])for(const x of xs)for(const y of ys)for(const z of zs)bounds.push(screen(x,y,z));
    const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0);
    let correct=true;
    for(let row=0;row<5;row++)for(let col=0;col<9;col++){
@@ -96,9 +100,13 @@ test('lawn renders and planting works',async({page},info)=>{
      correct&&=!!hit&&Math.abs(hit.x-(col-4))<1e-5&&Math.abs(hit.z-(row-2))<1e-5;
    }
    const direction=camera.getWorldDirection(new T.Vector3());
-   return {angle:Math.asin(-direction.y)*180/Math.PI,depth:widthAt(2)/widthAt(-2),inside:bounds.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),correct};
+   const fence=screen(0,.27,-2.83)[1]/h;
+   const lawnHeight=(screen(0,0,2.5)[1]-screen(0,0,-2.5)[1])/h;
+   return {angle:Math.asin(-direction.y)*180/Math.PI,depth:widthAt(2)/widthAt(-2),
+     inside:bounds.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),correct,fence,lawnHeight,wide:w/h>=2.55};
  },version);
- expect(fit.angle).toBeCloseTo(40,3);
+ expect(fit.angle).toBeCloseTo(45,3);
+ if(fit.wide){expect(fit.fence).toBeLessThan(.18);expect(fit.lawnHeight).toBeGreaterThan(.70);}
  expect(fit.depth).toBeGreaterThan(1.1);
  expect(fit.depth).toBeLessThan(1.3);
  expect(fit.inside).toBe(true);

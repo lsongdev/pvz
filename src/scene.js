@@ -1,23 +1,33 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.6';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.6';
-import { createEffects } from './effects.js?v=20261205.6';
-// Viewing angle and perspective strength are independent of viewport aspect.
+import { ROWS,COLS } from './game.js?v=20261205.7';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.7';
+import { createEffects } from './effects.js?v=20261205.7';
+// Viewing angle and perspective strength stay independent of viewport aspect.
+// Fit the projected content, not a symmetric box around the camera's aim.
 export function fitCamera(camera,w,h){
-  const angle=40*Math.PI/180,s=Math.sin(angle),c=Math.cos(angle);
+  const angle=45*Math.PI/180,s=Math.sin(angle),c=Math.cos(angle);
   const distance=20,target=new T.Vector3(-.18,.60,0);
   camera.aspect=w/h;
-  let tan=0;
-  // Include all playable cells, mower/entry strips, and character silhouettes.
-  for(const x of [-5.5,5.25])for(const z of [-2.55,2.55])for(const y of [0,1.5]){
-    const dy=y-target.y;
-    const depth=distance-s*dy-c*z,up=c*dy-s*z;
-    tan=Math.max(tan,Math.abs(x-target.x)/(depth*camera.aspect*.97),
-      Math.abs(up)/(depth*.96));
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  function bounds(xs,ys,zs){
+    for(const x of xs)for(const y of ys)for(const z of zs){
+      const dy=y-target.y,depth=distance-s*dy-c*z;
+      const u=(x-target.x)/depth,v=(c*dy-s*z)/depth;
+      minX=Math.min(minX,u);maxX=Math.max(maxX,u);
+      minY=Math.min(minY,v);maxY=Math.max(maxY,v);
+    }
   }
+  // Ground/mower strip, animated unit silhouettes, and the rear fence.
+  bounds([-5.55,5.25],[0],[-2.5,2.5]);
+  bounds([-5.45,5.25],[0,1.53],[-2.35,2.35]);
+  bounds([-4.9,4.9],[0,.28],[-2.9,-2.6]);
+  const tan=Math.max((maxX-minX)/(2*camera.aspect*.98),(maxY-minY)/(2*.98));
+  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
   camera.fov=2*Math.atan(tan)*180/Math.PI;
   camera.position.copy(target).add(new T.Vector3(0,s*distance,c*distance));
   camera.lookAt(target);
+  // Shift the projection center without tilting or distorting the scene.
+  camera.setViewOffset(w,h,cx*w/(2*tan*camera.aspect),-cy*h/(2*tan),w,h);
   camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   return h/(2*distance*tan);
 }
