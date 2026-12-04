@@ -18,6 +18,7 @@ test('lawn renders and planting works',async({page},info)=>{
    await route.fulfill({body:await readFile(new URL('../node_modules/three/build/'+name,import.meta.url)),contentType:'application/javascript',headers:{'access-control-allow-origin':'*'}});
  });
  await page.addInitScript(()=>{
+   if(!localStorage.getItem('pvz.campaign.v1'))localStorage.setItem('pvz.campaign.v1',JSON.stringify({version:1,completed:6,current:6}));
    const Native=window.AudioContext;
    window.audioProbe={contexts:[],notes:0};
    window.AudioContext=class extends Native{
@@ -31,7 +32,7 @@ test('lawn renders and planting works',async({page},info)=>{
  for(const selector of ['main','#board canvas','#cards button','#start']){
    expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
  }
- await expect(page.locator('#cards button')).toHaveCount(7);
+ await expect(page.locator('#cards button:visible')).toHaveCount(7);
  const layout=await page.evaluate(()=>{
    const cards=document.querySelector('#cards'),board=document.querySelector('#board');
    const r=cards.getBoundingClientRect(),b=board.getBoundingClientRect();
@@ -71,7 +72,7 @@ test('lawn renders and planting works',async({page},info)=>{
  expect(layout.cardHeight).toBeGreaterThanOrEqual(44);
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
- for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js']){
+ for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js','/src/progress.js']){
    expect(localAssets.get(path),path).toBe(version);
  }
  for(const value of localAssets.values())expect(value).toBe(version);
@@ -243,5 +244,17 @@ test('lawn renders and planting works',async({page},info)=>{
  await page.reload();
  await expect(music).toHaveAttribute('aria-pressed','false');
  await expect(effects).toHaveAttribute('aria-pressed','false');
+ // Campaign selection is available from the unchanged battle layout.
+ await page.getByRole('button',{name:'Choose level'}).click();
+ const list=page.locator('#level-list');
+ await expect(list.locator('button')).toHaveCount(8);
+ await expect(list.locator('button').last()).toBeDisabled();
+ await list.locator('button').first().click();
+ await expect(page.locator('#levels')).toHaveText('1-1');
+ await expect(page.locator('#cards button:visible')).toHaveCount(1);
+ await expect(page.locator('#sun')).toHaveText('☀ 150');
+ await page.reload();
+ await expect(page.locator('#levels')).toHaveText('1-1');
+ await expect(page.locator('#cards button:visible')).toHaveCount(1);
  expect(errors).toEqual([]);
 });

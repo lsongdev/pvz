@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PVZ · Lawn Defense</title>
-<link rel="stylesheet" href="./style.css?v=20261205.7">
+<link rel="stylesheet" href="./style.css?v=20261205.8">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 </head>
 <body>
@@ -12,9 +12,9 @@
 <header class="toolbar">
   <div id="sun" aria-live="polite">☀ 150</div>
   <div id="cards" aria-label="Plants"></div>
-  
+  <button id="levels" type="button" aria-label="Choose level" title="Choose level">1-1</button>
 </header>
-<div id="board" aria-label="Game board"><div id="result" hidden><div class="result-panel"><h2 id="result-title"></h2><p id="result-text"></p><button id="play-again">Play again</button></div></div></div>
+<div id="board" aria-label="Game board"><div id="result" hidden><div class="result-panel"><h2 id="result-title"></h2><p id="result-text"></p><p id="result-reward" hidden></p><div class="result-actions"><button id="play-again">Play again</button><button id="result-levels">Levels</button><button id="next-level" hidden>Next level →</button></div></div></div></div>
 <footer class="bottom-bar">
   <button id="start" class="play-control" type="button" aria-label="Start wave" title="Start wave"><span id="play-icon" aria-hidden="true">▶</span></button>
   <div id="wave-hud"><span id="wave">Prepare your lawn</span><progress id="progress" aria-label="Wave progress" value="0" max="1"></progress></div>
@@ -32,6 +32,12 @@
   </div>
 </footer>
 </main>
-<script type="module" src="./src/main.js?v=20261205.7"></script>
+<dialog id="level-dialog" aria-labelledby="level-title">
+  <div class="level-heading"><div><small>CAMPAIGN / 01</small><h2 id="level-title">Daytime garden</h2></div><button id="close-levels" type="button" aria-label="Close levels">×</button></div>
+  <p id="campaign-progress"></p>
+  <div id="level-list" aria-label="Campaign levels"></div>
+  <p class="level-note">Win a level to unlock the next. Completed levels can be replayed.</p>
+</dialog>
+<script type="module" src="./src/main.js?v=20261205.8"></script>
 </body>
 </html>

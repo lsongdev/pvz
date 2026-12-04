@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261205.7';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.7';
-import { createEffects } from './effects.js?v=20261205.7';
+import { ROWS,COLS } from './game.js?v=20261205.8';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.8';
+import { createEffects } from './effects.js?v=20261205.8';
 // Viewing angle and perspective strength stay independent of viewport aspect.
 // Fit the projected content, not a symmetric box around the camera's aim.
 export function fitCamera(camera,w,h){

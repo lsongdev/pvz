@@ -1,13 +1,13 @@
-import { plants } from './plants.js?v=20261205.7';
-import { zombies } from './zombies.js?v=20261205.7';
-import { lawn, schedule } from './levels.js?v=20261205.7';
+import { plants } from './plants.js?v=20261205.8';
+import { zombies } from './zombies.js?v=20261205.8';
+import { lawn, schedule } from './levels.js?v=20261205.8';
 
 export const ROWS = 5, COLS = 9;
 const playable = g => g.phase === 'ready' || g.phase === 'running';
 const validTile = (row,col) => Number.isInteger(row) && Number.isInteger(col) &&
   row >= 0 && row < ROWS && col >= 0 && col < COLS;
 export function createGame(level=lawn) {
-  return { level, schedule:schedule(level), wave:0, sun:150, plants:[], zombies:[], shots:[],
+  return { level, schedule:schedule(level), wave:0, sun:level.initialSun??150, plants:[], zombies:[], shots:[],
     suns:[], mowers:Array.from({length:ROWS},(_,row)=>({id:row+1,row,x:-.85,state:'ready'})),
     cooldowns:{}, phase:'ready', time:0, spawn:0, nextId:ROWS+1, nextSun:3, skyCount:0 };
 }
@@ -15,7 +15,8 @@ export function remainingCooldown(g,type) {
   return Math.max(0,(g.cooldowns[type] ?? 0)-g.time);
 }
 export function plant(g,type,row,col) {
-  if (!Object.hasOwn(plants,type) || !playable(g) || !validTile(row,col)) return false;
+  if (!Object.hasOwn(plants,type) || !playable(g) || !validTile(row,col) ||
+      (g.level.seeds&&!g.level.seeds.includes(type))) return false;
   const spec=plants[type];
   if (g.sun<spec.cost || remainingCooldown(g,type)>0 ||
       g.plants.some(p=>p.row===row && p.col===col)) return false;

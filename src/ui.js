@@ -1,6 +1,8 @@
-import { plants } from './plants.js?v=20261205.7';
-import { remainingCooldown } from './game.js?v=20261205.7';
-export function createUI({onStart,onReset}){
+import { plants } from './plants.js?v=20261205.8';
+import { remainingCooldown } from './game.js?v=20261205.8';
+import { campaign } from './levels.js?v=20261205.8';
+import { canPlay } from './progress.js?v=20261205.8';
+export function createUI({onStart,onReset,onLevels,onLevel,onNext}){
   let selected='pea',notice='',noticeUntil=0;
   const selection=document.querySelector('#selection');
   const cards=document.querySelector('#cards');
@@ -23,6 +25,14 @@ export function createUI({onStart,onReset}){
     selection.title=selected==='shovel'?'Remove a plant':plants[selected].description;
   }
   select();
+  const levelButton=document.querySelector('#levels'),levelDialog=document.querySelector('#level-dialog');
+  const levelList=document.querySelector('#level-list'),nextLevel=document.querySelector('#next-level');
+  const reward=document.querySelector('#result-reward');
+  levelButton.addEventListener('click',onLevels);
+  document.querySelector('#result-levels').addEventListener('click',onLevels);
+  document.querySelector('#close-levels').addEventListener('click',()=>levelDialog.close());
+  nextLevel.addEventListener('click',onNext);
+  let shownLevel;
   const playIcon=document.querySelector('#play-icon');
   const sun=document.querySelector('#sun'),status=document.querySelector('#status'),
     start=document.querySelector('#start'),wave=document.querySelector('#wave'),
@@ -36,7 +46,30 @@ export function createUI({onStart,onReset}){
     get selected(){return selected;},
     message(text,time=0){notice=text;noticeUntil=time+2.5;},
     reset(){selected='pea';notice='';noticeUntil=0;cards.scrollLeft=0;select();},
-    update(g){
+    showLevels(progress){
+      document.querySelector('#campaign-progress').textContent=progress.completed+' / '+campaign.length+' levels completed';
+      levelList.replaceChildren();
+      campaign.forEach((level,index)=>{
+        const b=document.createElement('button');b.type='button';b.className='level-card';
+        b.disabled=!canPlay(progress,index);
+        b.setAttribute('aria-current',String(index===progress.current));
+        b.title=level.description;
+        const id=document.createElement('strong');id.textContent=level.id;
+        const name=document.createElement('span');name.textContent=level.name;
+        const state=document.createElement('span');state.className='level-state';
+        state.textContent=index<progress.completed?'✓ Completed':b.disabled?'Locked':'Available';
+        b.append(id,name,state);b.addEventListener('click',()=>{levelDialog.close();onLevel(index);});
+        levelList.append(b);
+      });
+      if(!levelDialog.open)levelDialog.showModal();
+    },
+    update(g,progressState){
+      if(shownLevel!==g.level){
+        shownLevel=g.level;
+        levelButton.textContent=g.level.id||'Practice';
+        levelButton.title=(g.level.id||'Practice')+' · '+g.level.name+' — Choose level';
+        for(const b of buttons)b.hidden=!!g.level.seeds&&!g.level.seeds.includes(b.dataset.plant);
+      }
       const ended=g.phase==='won'||g.phase==='lost';
       const paused=g.phase==='paused',running=g.phase==='running';
       setText(sun,'☀ '+g.sun);start.disabled=ended;shovel.disabled=ended||paused;
@@ -69,8 +102,14 @@ export function createUI({onStart,onReset}){
       setText(status,text);
       result.hidden=!ended;
       if(ended){
-        setText(resultTitle,g.phase==='won'?'Victory!':'The lawn has fallen.');
+        const won=g.phase==='won',index=progressState.current;
+        const next=campaign[index+1];
+        nextLevel.hidden=!won||!next;
+        setText(resultTitle,won?(next?'Level '+g.level.id+' complete!':'Chapter complete!'):'The lawn has fallen.');
         setText(resultText,g.spawn+' / '+g.schedule.length+' zombies arrived · '+g.mowers.filter(m=>m.state==='ready').length+' mowers saved');
+        const unlocked=won&&next?next.seeds.filter(type=>!g.level.seeds.includes(type)):[];
+        reward.hidden=!unlocked.length;
+        setText(reward,unlocked.map(type=>plants[type].icon+' '+plants[type].name).join(', ')+(unlocked.length?' available next level':''));
       }
     }
   };
