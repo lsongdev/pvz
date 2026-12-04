@@ -32,6 +32,15 @@ test('lawn renders and planting works',async({page},info)=>{
    expect(await page.locator(selector).first().evaluate(el=>getComputedStyle(el).touchAction)).toBe('manipulation');
  }
  await expect(page.locator('#cards button')).toHaveCount(7);
+ const layout=await page.evaluate(()=>{
+   const cards=document.querySelector('#cards'),board=document.querySelector('#board');
+   const r=cards.getBoundingClientRect(),b=board.getBoundingClientRect();
+   const allFit=cards.scrollWidth<=cards.clientWidth+1;
+   return {above:r.bottom<=b.top,allFit,cardHeight:cards.firstElementChild.getBoundingClientRect().height};
+ });
+ expect(layout.above).toBe(true);
+ expect(layout.allFit).toBe(true);
+ expect(layout.cardHeight).toBeGreaterThanOrEqual(44);
  const version=localAssets.get('/style.css');
  expect(version).toBeTruthy();
  for(const path of ['/src/main.js','/src/game.js','/src/scene.js','/src/ui.js','/src/audio.js','/src/models.js','/src/plants.js','/src/zombies.js','/src/levels.js','/src/effects.js']){
@@ -86,11 +95,12 @@ test('lawn renders and planting works',async({page},info)=>{
    const board=document.querySelector('#board').getBoundingClientRect();
    const landscape=innerWidth>innerHeight && innerHeight<=600;
    return root.scrollWidth<=innerWidth+1 && root.scrollHeight<=innerHeight+1 &&
-     board.width>=innerWidth*(landscape?.68:.90) &&
-     board.height>=innerHeight*(landscape?.90:.60);
+     board.width>=innerWidth*.94 &&
+     board.height>=innerHeight*(landscape?.70:.60);
  })).toBe(true);
  await expect(page.getByRole('button',{name:/Peashooter/})).toBeDisabled();
  await page.getByRole('button',{name:/Shovel/}).click();
+ await expect(page.locator('#selection')).toHaveText('Shovel');
  await canvas.click({position:{x:box.width/2,y:box.height/2}});
  await expect(page.getByRole('status')).toHaveText('Plant removed.');
  await stableBox();

@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261204.7';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.7';
-import { createEffects } from './effects.js?v=20261204.7';
+import { ROWS,COLS } from './game.js?v=20261205.1';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261205.1';
+import { createEffects } from './effects.js?v=20261205.1';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);

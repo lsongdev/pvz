@@ -1,12 +1,14 @@
-import { plants } from './plants.js?v=20261204.7';
-import { remainingCooldown } from './game.js?v=20261204.7';
+import { plants } from './plants.js?v=20261205.1';
+import { remainingCooldown } from './game.js?v=20261205.1';
 export function createUI({onStart,onReset}){
   let selected='pea',notice='',noticeUntil=0;
+  const selection=document.querySelector('#selection');
   const cards=document.querySelector('#cards');
   const buttons=Object.entries(plants).map(([type,spec])=>{
-    const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;b.title=spec.description;
-    const name=document.createElement('strong');name.textContent=spec.icon+' '+spec.name;
-    const cost=document.createElement('span');cost.textContent='☀ '+spec.cost;
+    const b=document.createElement('button');b.type='button';b.className='plant';b.dataset.plant=type;b.title=spec.name+' — '+spec.description;
+    b.setAttribute('aria-label',spec.name+' · '+spec.cost+' sun');
+    const name=document.createElement('span');name.className='plant-icon';name.textContent=spec.icon;name.setAttribute('aria-hidden','true');
+    const cost=document.createElement('span');cost.className='plant-cost';cost.textContent='☀ '+spec.cost;
     const timer=document.createElement('span');timer.className='cooldown-label';
     b.append(name,cost,timer);
     b.addEventListener('click',()=>{selected=type;select();});
@@ -17,6 +19,8 @@ export function createUI({onStart,onReset}){
   function select(){
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.plant===selected)));
     shovel.setAttribute('aria-pressed',String(selected==='shovel'));
+    selection.textContent=selected==='shovel'?'Shovel':plants[selected].name;
+    selection.title=selected==='shovel'?'Remove a plant':plants[selected].description;
   }
   select();
   const sun=document.querySelector('#sun'),status=document.querySelector('#status'),
