@@ -86,11 +86,18 @@ test('lawn renders and planting works',async({page},info)=>{
    animatePlant(pea,{id:1,firedAt:2},2,2);
    animatePlant(nut,{id:2,hp:100},2,2);
    animateZombie(zombie,{id:3,attacking:true,hitAt:2},2,2);
-   const checks=[pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
+   const T=await import('three');
+   const {createEffects}=await import('/src/effects.js?v='+version);
+   const scene=new T.Scene(),effects=createEffects(scene);
+   effects.resize(100);effects.burst('hit',{x:4,row:2});effects.update(.01);
+   const cloud=scene.children[0],visible=cloud.geometry.drawRange.count===9 && cloud.material.size===10;
+   effects.update(1);const expired=cloud.geometry.drawRange.count===0;
+   cloud.geometry.dispose();cloud.material.dispose();
+   const checks=[visible,expired,pea.userData.head.position.x<0,nut.userData.cracks.every(c=>c.visible),
      zombie.userData.legs.every(l=>l.rotation.z===0),zombie.userData.arms.some(a=>a.rotation.z!==0)];
    [pea,nut,zombie].forEach(disposeModel);return checks;
  },version);
- expect(modelChecks).toEqual([true,true,true,true]);
+ expect(modelChecks).toEqual([true,true,true,true,true,true]);
  await page.getByRole('button',{name:'Restart'}).click();
  await expect(page.locator('#sun')).toHaveText('☀ 150');
  const music=page.getByRole('button',{name:'Music',exact:true});

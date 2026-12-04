@@ -1,7 +1,7 @@
 import * as T from 'three';
-import { ROWS,COLS } from './game.js?v=20261204.3';
-import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.3';
-import { createEffects } from './effects.js?v=20261204.3';
+import { ROWS,COLS } from './game.js?v=20261204.4';
+import { plantModel,zombieModel,shotModel,mowerModel,gardenModel,animatePlant,animateZombie,disposeModel } from './models.js?v=20261204.4';
+import { createEffects } from './effects.js?v=20261204.4';
 export function createScene(container,onTile,onSun) {
   const scene=new T.Scene();
   scene.background=new T.Color(0x345a38);
@@ -59,6 +59,7 @@ export function createScene(container,onTile,onSun) {
     const aspect=w/h, halfWidth=Math.max(5.5,2.65*aspect),halfHeight=halfWidth/aspect;
     Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight});
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);
+    effects.resize(h/(2*halfHeight));
   }
   new ResizeObserver(resize).observe(container);resize();
   const ray=new T.Raycaster();

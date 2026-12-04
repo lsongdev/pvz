@@ -14,7 +14,7 @@ export function createEffects(scene){
   geometry.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
   geometry.setAttribute('color',new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage));
   geometry.setDrawRange(0,0);
-  const material=new T.PointsMaterial({size:.10,vertexColors:true,transparent:true,opacity:.92,depthWrite:false});
+  const material=new T.PointsMaterial({size:5,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.92,depthWrite:false});
   const cloud=new T.Points(geometry,material);cloud.frustumCulled=false;scene.add(cloud);
   const particles=[];let serial=0;
   function burst(name,event){
@@ -44,5 +44,5 @@ export function createEffects(scene){
     geometry.attributes.position.needsUpdate=true;geometry.attributes.color.needsUpdate=true;
   }
   function clear(){particles.length=0;geometry.setDrawRange(0,0);serial=0;}
-  return {burst,update,clear};
+  return {burst,update,clear,resize(pixelsPerUnit){material.size=Math.max(2,.10*pixelsPerUnit);}};
 }
