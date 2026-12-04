@@ -7,6 +7,10 @@ A low-poly lane-defense browser game built with Three.js and native ES modules.
 Serve this directory with any static HTTP server (e.g. `python3 -m http.server 8000`).
 No bundler or frontend framework; Three.js is loaded from a version-pinned CDN.
 
+## Add to Home Screen
+
+Open the game in Safari on iPhone, choose Share → Add to Home Screen, and open the PVZ icon. The web app manifest requests a standalone window, with no orientation lock. The original full-bleed icon is in `icons/icon.svg`, with 180px Apple touch icon and 192px/512px manifest PNGs. The app still needs network access to load its CDN dependency; no offline service worker is installed. Actual standalone chrome and installation behavior depend on the browser.
+
 ## Cache busting
 
 Local CSS, the browser entry point and every internal ES module import share a `?v=` version. Before publishing changed frontend assets, run:

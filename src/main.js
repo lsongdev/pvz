@@ -1,10 +1,10 @@
-import { createGame,plant,start,pause,update,removePlant,collectSun } from './game.js?v=20261205.8';
-import { createScene } from './scene.js?v=20261205.8';
-import { createUI } from './ui.js?v=20261205.8';
-import { createAudio } from './audio.js?v=20261205.8';
+import { createGame,plant,start,pause,update,removePlant,collectSun } from './game.js?v=20261205.9';
+import { createScene } from './scene.js?v=20261205.9';
+import { createUI } from './ui.js?v=20261205.9';
+import { createAudio } from './audio.js?v=20261205.9';
 
-import { campaign } from './levels.js?v=20261205.8';
-import { loadProgress,saveProgress,selectLevel,completeLevel,canPlay } from './progress.js?v=20261205.8';
+import { campaign } from './levels.js?v=20261205.9';
+import { loadProgress,saveProgress,selectLevel,completeLevel,canPlay } from './progress.js?v=20261205.9';
 
 let progress=loadProgress();
 let game=createGame(campaign[progress.current]);

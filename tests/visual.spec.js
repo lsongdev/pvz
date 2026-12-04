@@ -27,6 +27,18 @@ test('lawn renders and planting works',async({page},info)=>{
    };
  });
  await page.goto('/');
+ const install=await page.evaluate(async()=>{
+   const manifestLink=document.querySelector('link[rel="manifest"]');
+   const manifest=await (await fetch(manifestLink.href)).json();
+   const urls=[...manifest.icons.map(icon=>({src:new URL(icon.src,manifestLink.href).href,size:Number(icon.sizes.split('x')[0])})),
+     {src:document.querySelector('link[rel="apple-touch-icon"]').href,size:180}];
+   const icons=await Promise.all(urls.map(async({src,size})=>{
+     const image=new Image();image.src=src;await image.decode();
+     return image.naturalWidth===size&&image.naturalHeight===size;
+   }));
+   return {standalone:manifest.display==='standalone',unlocked:!manifest.orientation,icons};
+ });
+ expect(install).toEqual({standalone:true,unlocked:true,icons:[true,true,true]});
  const canvas=page.locator('#board canvas');await expect(canvas).toBeVisible();
  // Touch controls opt out of double-tap zoom while retaining pinch zoom.
  for(const selector of ['main','#board canvas','#cards button','#start']){

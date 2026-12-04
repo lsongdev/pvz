@@ -1,7 +1,7 @@
-import { plants } from './plants.js?v=20261205.8';
-import { remainingCooldown } from './game.js?v=20261205.8';
-import { campaign } from './levels.js?v=20261205.8';
-import { canPlay } from './progress.js?v=20261205.8';
+import { plants } from './plants.js?v=20261205.9';
+import { remainingCooldown } from './game.js?v=20261205.9';
+import { campaign } from './levels.js?v=20261205.9';
+import { canPlay } from './progress.js?v=20261205.9';
 export function createUI({onStart,onReset,onLevels,onLevel,onNext}){
   let selected='pea',notice='',noticeUntil=0;
   const selection=document.querySelector('#selection');
